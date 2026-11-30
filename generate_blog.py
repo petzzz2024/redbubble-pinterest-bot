@@ -19,8 +19,12 @@ Petzzz blog bot v3
   5. Popravlja stare postove koji vode na praznu pretragu (životinja za koju nemaš dizajne -> link na shop).
   6. blog.html (filter po proizvodu), sitemap.xml (sa slikama), rss.xml (sa slikom, za Pinterest RSS), IndexNow.
 
+  7. Google: novi post najranije na 3 dana (MIN_DAYS_BETWEEN_POSTS); teme su pre svega odgovori na prava pitanja
+     sa Google-a (značenje idioma, pitanje o životinji, činjenice), naslov ne sme da ponavlja šablon skorašnjeg posta.
+     Stari šablonski postovi (pre PRUNE_BEFORE) dobijaju noindex i izlaze iz sitemap-a, blog.html i RSS-a.
+
 Opcione env promenljive:
-  MAX_POSTS_PER_DAY=1     SHOP_USERNAME=Petzzz     SITE_DOMAIN=petzzz.world
+  MAX_POSTS_PER_DAY=1     MIN_DAYS_BETWEEN_POSTS=3     SHOP_USERNAME=Petzzz     SITE_DOMAIN=petzzz.world
   USE_STORE_IMAGES=0      (ne čitaj shop; tada je obavezan shop_animals.txt)
   shop_animals.txt        (opciono, u glavnom folderu: tvoje životinje iz shopa, jedna po redu)
   USE_SEARCH_GROUNDING=0  (isključi Google Search za činjenice)
@@ -81,6 +85,23 @@ BRAND = "Petzzz Studio"
 STORE_HOME_URL = "https://petzzz.redbubble.com"
 LOGO_PATH = "/Logo%202.png"
 MAX_POSTS_PER_DAY = env_int("MAX_POSTS_PER_DAY", 1)
+# Novi post najranije posle ovoliko dana (3 = 2-3 posta nedeljno). Manje postova, ali jači: Google je masovne
+# šablonske postove ocenio kao slab sadržaj i izbacio ih iz pretrage.
+MIN_DAYS_BETWEEN_POSTS = env_int("MIN_DAYS_BETWEEN_POSTS", 3)
+
+# ---------------------------------------------------------------------------
+# ČIŠĆENJE ZA GOOGLE (noindex)
+# Postovi objavljeni pre PRUNE_BEFORE: stari šablonski ("10 Cute X Hoodies Every...") i ponovljene teme
+# (28 skoro istih "X Christmas Gifts" postova) dobijaju <meta name="robots" content="noindex, follow"> i izlaze iz
+# sitemap-a, spiska na blog.html, početne i RSS-a. Fajlovi OSTAJU na sajtu (linkovi ka njima i dalje rade).
+# Od ponovljenih tema ostaje u Google-u samo najduži post po (tema, proizvod).
+# KEEP_INDEXED: slugovi (ime fajla bez .html) koje NIKAD ne treba skloniti, npr. ako ih Google već prikazuje.
+# Dopiši slug ovde i post se pri sledećem pokretanju vraća u Google (noindex se skida).
+# ---------------------------------------------------------------------------
+PRUNE_BEFORE = datetime.date(2026, 12, 1)
+KEEP_INDEXED = set()
+INDEX_ROBOTS = "index, follow, max-image-preview:large"
+NOINDEX_ROBOTS = "noindex, follow"
 USE_STORE_IMAGES = os.environ.get("USE_STORE_IMAGES", "1") != "0"
 SHOP_CHECK_FILE = "blog/shop_check.json"     # šta je bot video u shopu: {životinja: {"count": n, "date": "..."}}
 MANUAL_SHOP_FILE = "shop_animals.txt"        # opciono: tvoj spisak životinja koje su u shopu (jedna po redu)
@@ -215,6 +236,14 @@ ANGLES = [
               "definition, then the origin using ONLY the research notes (if the origin is uncertain, say so honestly), "
               "everyday examples of how people use it today, similar idioms, and finally the funny literal take: the shop "
               "design where a {animal} acts the phrase out, why it is so relatable, and who it suits as {product}."},
+    {"id": "animal-question", "label": "answer to a real question about the animal", "products": ["stickers", "t-shirts", "hoodies"],
+     "needs": "question",
+     "title_hint": "{Question} (and the Funny Truth Behind It)",
+     "brief": "An article that fully answers ONE real question people type into Google about the {animal}: \"{question}\". "
+              "First a direct 40-60 word answer, then the full explanation using ONLY the research notes (behaviour, "
+              "biology, history; say honestly where science is unsure), related questions people also ask, and a few "
+              "surprising details. Only near the end, the funny relatable side: which shop designs turn this trait into "
+              "a joke and who would love them as {product}. No health, veterinary or care advice."},
     {"id": "signs-you-are", "label": "relatable list", "products": ["stickers", "t-shirts", "hoodies"],
      "title_hint": "12 Signs Your Spirit Animal Is a {Animal}",
      "brief": "A funny, relatable numbered list of signs your spirit animal is a {animal} (each sign = an <h3> with a specific "
@@ -275,12 +304,41 @@ def in_window(today, start, end):
     return today >= s or today <= e
 
 
-def fill(text, animal, product, today, idiom=""):
+def fill(text, animal, product, today, idiom="", question=""):
     p = PRODUCTS[product]
     return (text.replace("{animal}", animal).replace("{Animal}", animal.title())
                 .replace("{product}", p["label"]).replace("{Product}", p["label"].title())
                 .replace("{one}", p["one"]).replace("{year}", str(today.year))
-                .replace("{idiom}", idiom.lower()).replace("{Idiom}", idiom.title()))
+                .replace("{idiom}", idiom.lower()).replace("{Idiom}", idiom.title())
+                .replace("{question}", question).replace("{Question}", question or "<question>"))
+
+
+def title_pattern(title, animal=""):
+    """Šablon naslova: životinja -> X, brojevi -> #, bez godine i interpunkcije.
+    "10 Cute Emu Hoodies Every Pet Parent Needs" i "10 Cute Pug Hoodies Every Pet Parent Needs" imaju isti šablon."""
+    t = html.unescape(title or "").lower()
+    names = {animal.lower()} if animal else set()
+    names |= {a.lower() for a in SHOP_ANIMALS if a.lower() in t}
+    for a in sorted(names, key=len, reverse=True):
+        if a:
+            t = re.sub(rf"(?<![a-z]){re.escape(a)}(?:e?s)?(?![a-z])", " x ", t)
+    t = re.sub(r"\b20\d\d\b", " ", t)
+    t = re.sub(r"\d+", "#", t)
+    t = re.sub(r"[^a-z#x ]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def similar_title(title, animal, posts, days=60, today=None):
+    """Postoji li (u poslednjih `days` dana) post sa istim ili skoro istim šablonom naslova? Vraća taj naslov ili None."""
+    import difflib
+    mine = title_pattern(title, animal)
+    for p in posts:
+        if today and p["date_known"] and (today - p["dt_obj"].date()).days > days:
+            continue
+        other = title_pattern(p["title"], p["animals"][0] if p["animals"] else "")
+        if other == mine or difflib.SequenceMatcher(None, mine, other).ratio() >= 0.85:
+            return html.unescape(p["title"])
+    return None
 
 
 def site_img(path):
@@ -513,13 +571,111 @@ def load_posts():
             m = re.search(r'alt="([^"]+?) lovers gift ideas"', content)
             animal = m.group(1).lower() if m else ""
         slug = filename[:-5]
+        robots = re.search(r'<meta name="robots" content="([^"]*)"', content, re.I)
+        body = re.sub(r"(?is)<(script|style|head)\b.*?</\1>", " ", content)
         posts.append({
             "slug": slug, "clean_url": f"/blog/{slug}.html", "title": title, "date_str": date_str, "dt_obj": dt_obj,
             "date_known": date_known, "img_url": img_url, "animals": [animal] if animal else [],
             "angle": meta.get("angle"), "keyword": meta.get("keyword"), "product": meta.get("product"),
             "phrase": meta.get("phrase"),
+            "noindex": bool(robots and "noindex" in robots.group(1).lower()),
+            "words": len(re.sub(r"<[^>]+>", " ", body).split()),
         })
     return posts
+
+
+# ---------------------------------------------------------------------------
+# ČIŠĆENJE ZA GOOGLE
+# ---------------------------------------------------------------------------
+INFO_ANGLES = {"idiom-meaning", "animal-question", "fun-facts", "signs-you-are", "why-we-love"}
+
+
+def wanted_noindex(posts):
+    """Koji postovi treba da budu sklonjeni iz Google-a (pravilo je opisano gore kod PRUNE_BEFORE)."""
+    out = {}
+    groups = {}
+    in_shop = set(shop_list())
+    for p in posts:
+        old = not p["date_known"] or p["dt_obj"].date() < PRUNE_BEFORE
+        if p["slug"] in KEEP_INDEXED or not old:
+            out[p["slug"]] = False
+        elif not p.get("angle"):
+            out[p["slug"]] = True              # stari bot: šablonski "10 Cute X ..." postovi
+        elif p["animals"] and p["animals"][0] not in in_shop:
+            out[p["slug"]] = True              # životinja koje nema u shopu (npr. meerkat)
+        elif p["angle"] in INFO_ANGLES:
+            out[p["slug"]] = False             # idiomi, pitanja, činjenice: različit sadržaj, ostaje
+        else:
+            groups.setdefault((p["angle"], p.get("product")), []).append(p)
+    for group in groups.values():              # ista tema + isti proizvod: ostaje samo najduži post
+        best = max(group, key=lambda x: (x["words"], -x["dt_obj"].timestamp()))
+        for p in group:
+            out[p["slug"]] = p is not best
+    return out
+
+
+def set_robots(content, value):
+    tag = f'<meta name="robots" content="{value}">'
+    if re.search(r'<meta name="robots" content="[^"]*">', content, re.I):
+        return re.sub(r'<meta name="robots" content="[^"]*">', tag, content, count=1, flags=re.I)
+    m = re.search(r'<meta name="viewport"[^>]*>', content, re.I) or re.search(r'<meta charset="[^"]*">', content, re.I)
+    if m:
+        return content[:m.end()] + "\n    " + tag + content[m.end():]
+    return content.replace("</head>", f"    {tag}\n</head>", 1)
+
+
+def apply_index_policy(posts):
+    """Upisuje noindex/index u postove po pravilu. Bezbedno je pokretati svaki put (menja samo ono što nije kako treba)."""
+    want = wanted_noindex(posts)
+    added = removed = 0
+    for p in posts:
+        should = want.get(p["slug"], False)
+        if should == p["noindex"]:
+            continue
+        path = f"blog/{p['slug']}.html"
+        with open(path, encoding="utf-8") as f:
+            content = f.read()
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(set_robots(content, NOINDEX_ROBOTS if should else INDEX_ROBOTS))
+        p["noindex"] = should
+        added += should
+        removed += not should
+    if added or removed:
+        print(f"Google čišćenje: {added} postova sklonjeno iz Google-a (noindex), {removed} vraćeno.")
+    visible = sum(1 for p in posts if not p["noindex"])
+    print(f"Postova koje Google treba da indeksira: {visible} od {len(posts)}.")
+    return added + removed
+
+
+def clean_rss(hidden_urls):
+    """Iz rss.xml izbacuje postove sklonjene iz Google-a."""
+    if not hidden_urls or not os.path.exists("rss.xml"):
+        return
+    try:
+        tree = ET.parse("rss.xml")
+    except Exception:
+        return
+    channel = tree.getroot().find("channel")
+    if channel is None:
+        return
+    gone = [it for it in channel.findall("item") if (it.findtext("link") or "").strip() in hidden_urls]
+    if not gone:
+        return
+    for it in gone:
+        channel.remove(it)
+    ET.indent(tree, space="  ", level=0)
+    tree.write("rss.xml", encoding="utf-8", xml_declaration=True)
+    print(f"rss.xml: izbačeno {len(gone)} sklonjenih postova.")
+
+
+def refresh_site(posts):
+    """blog.html, početna, sitemap i RSS samo sa postovima koje Google treba da indeksira."""
+    visible = [p for p in posts if not p["noindex"]]
+    update_blog_index(visible)
+    update_home_latest(visible)
+    update_sitemap(visible)
+    clean_rss({f"https://{SITE_DOMAIN}/blog/{p['slug']}.html" for p in posts if p["noindex"]})
+    return visible
 
 
 def repair_old_links(shop_animals):
@@ -657,22 +813,26 @@ def pick_product(animal, posts, today, available=None):
     return product
 
 
+# Teme koje bot bira i koliko često. Prednost imaju teme koje odgovaraju na pravo pitanje sa Google-a (značenje
+# idioma, pitanje o životinji, činjenice): svaka je drugačija, pa ih Google lakše prihvata. Šablonski vodiči za
+# poklone/proizvode ("X Stickers Christmas Gifts 2026" za 28 životinja) više se ne prave.
+ANGLE_WEIGHTS = {"idiom-meaning": 3, "animal-question": 3, "fun-facts": 2, "signs-you-are": 1, "funny-designs": 1}
+SEASON_GAP_DAYS = 300        # sezonska tema (Božić, Valentinovo...) najviše JEDNOM po sezoni za ceo sajt
+
+
 def pick_angle(animal, product, posts, today, has_idiom):
-    mine = [p for p in posts if animal in p["animals"]]
-    used = Counter((p["angle"], p.get("product")) for p in mine)
-    allowed = [a for a in ANGLES if product in a["products"] and (a.get("needs") != "idiom" or has_idiom)]
-    seasonal = [a for a in allowed if a.get("window") and in_window(today, *a["window"])
-                and not any(p["angle"] == a["id"] and p["dt_obj"].year == today.year for p in mine)]
-    evergreen = [a for a in allowed if not a.get("window")]
+    mine = Counter(p["angle"] for p in posts if animal in p["animals"])
+    seasonal = [a for a in ANGLES if a.get("window") and product in a["products"] and in_window(today, *a["window"])
+                and not any(p["angle"] == a["id"] and p["date_known"]
+                            and (today - p["dt_obj"].date()).days < SEASON_GAP_DAYS for p in posts)]
     if seasonal and random.random() < 0.5:
-        chosen = random.choice(seasonal)
+        chosen = seasonal[0]
     else:
-        least = min(used[(a["id"], product)] for a in evergreen)
-        fresh = [a for a in evergreen if used[(a["id"], product)] == least]
-        if has_idiom and any(a["id"] == "idiom-meaning" for a in fresh) and random.random() < 0.45:
-            chosen = next(a for a in fresh if a["id"] == "idiom-meaning")      # idiomi: velika pretraga na Google-u
-        else:
-            chosen = random.choice(fresh)
+        cands = [a for a in ANGLES if a["id"] in ANGLE_WEIGHTS and product in a["products"]
+                 and (a.get("needs") != "idiom" or has_idiom)]
+        least = min(mine[a["id"]] for a in cands)          # prvo teme koje ova životinja još nema
+        fresh = [a for a in cands if mine[a["id"]] == least]
+        chosen = random.choices(fresh, weights=[ANGLE_WEIGHTS[a["id"]] for a in fresh])[0]
     print(f"Izabrana tema: {chosen['id']} ({chosen['label']})")
     return chosen
 
@@ -740,11 +900,16 @@ def designs_brief(items):
     return "\n".join(lines) or "(no specific products listed: describe the shop's style in general terms and do NOT name specific designs)"
 
 
-def research_notes(client, animal, angle, idiom):
+def research_notes(client, animal, angle, idiom, question=""):
     """Google Search (grounding): proverene činjenice, da članak ne izmišlja. Greška = nastavljamo bez beleški."""
     if not USE_SEARCH_GROUNDING:
         return ""
-    if angle["id"] == "idiom-meaning" and idiom:
+    if angle["id"] == "animal-question" and question:
+        task = (f'Research the question "{question}" about the {animal}. Give: the short answer in 2 sentences; the '
+                f'documented explanation (behaviour, biology, evolution or history), clearly marking what scientists are '
+                f'unsure about; 3 related questions people also ask, each with a one-sentence documented answer; '
+                f'4 more surprising, well-documented {animal} facts.')
+    elif angle["id"] == "idiom-meaning" and idiom:
         task = (f'Research the English idiom "{idiom}". Give: its meaning in one sentence; its documented origin and roughly '
                 f'when it appeared (say clearly if the origin is disputed or unknown); 2 example sentences; 3 similar idioms. '
                 f'Then 4 accurate facts about the {animal} that relate to the idiom or to the animal\'s behaviour.')
@@ -761,10 +926,13 @@ def research_notes(client, animal, angle, idiom):
     return (text or "")[:3500]
 
 
-def plan_topic(client, animal, product, angle, items, existing_titles, today):
+def plan_topic(client, animal, product, angle, items, existing_titles, today, recent_titles=(), avoid=""):
     p = PRODUCTS[product]
     idioms = [d["phrase"] for d in items if d.get("phrase")]
     existing = "\n".join(f"- {html.unescape(t)}" for t in existing_titles) or "- (none yet)"
+    recent = "\n".join(f"- {html.unescape(t)}" for t in recent_titles) or "- (none yet)"
+    avoid_rule = (f'\nIMPORTANT: a previous plan used the title "{avoid}", which repeats the pattern of an existing post. '
+                  f"Choose a clearly different keyword, structure and wording.\n" if avoid else "")
     prompt = f"""
 You are a senior e-commerce SEO strategist for {BRAND}, an independent studio selling original, funny and relatable
 animal designs (ADHD, introvert, tired, chaos and coffee humor) as {p['label']} and other products on Redbubble.
@@ -774,33 +942,43 @@ Plan ONE blog post that can realistically rank on Google for a small, new websit
 ANIMAL: {animal}
 PRODUCT FOCUS: {p['label']}
 ANGLE: {angle['label']}
-ANGLE DESCRIPTION: {fill(angle['brief'], animal, product, today, '<idiom>')}
-TITLE STYLE EXAMPLE (adapt, do not copy): "{fill(angle['title_hint'], animal, product, today, '<idiom>')}"
+ANGLE DESCRIPTION: {fill(angle['brief'], animal, product, today, '<idiom>', '<question>')}
+TITLE STYLE EXAMPLE (adapt, do not copy): "{fill(angle['title_hint'], animal, product, today, '<idiom>', '<question>')}"
 TODAY: {today.strftime('%B %d, %Y')}
 PHRASES ON THE SHOP'S PRODUCTS FOR THIS ANIMAL: {', '.join(f'"{i.title()}"' for i in idioms) or '(none found)'}
 
 EXISTING POSTS ABOUT THIS ANIMAL (do NOT repeat or paraphrase them; target a different keyword):
 {existing}
 
+LATEST TITLES ON THE WHOLE SITE (your title must NOT follow the same wording pattern as any of these; just swapping the
+animal name is NOT allowed, Google treats that as duplicate content):
+{recent}
+{avoid_rule}
 RULES
 - featured_idiom: ONLY for the angle "idiom meaning and origin": a real, well-known English idiom or saying that people
   search the meaning of and that fits the {animal} (prefer one from the list above if it is a real idiom; otherwise pick a
   real idiom that a {animal} could act out literally, e.g. "Barking Up The Wrong Tree" for a dog). Normal case.
   If there is no good real idiom, return "". For other angles return "".
+- featured_question: ONLY for the angle "answer to a real question about the animal": ONE specific question that real
+  people often type into Google about the {animal} (behaviour, sounds, sleep, diet, intelligence, history, why it looks
+  or acts a certain way), e.g. "Why do shiba inus scream?". It must be answerable with documented facts. Never a health,
+  illness, medication, breeding or care question. If there is no good question, return "". For other angles return "".
 - image_phrase: 2-5 word original, funny, relatable phrase for an illustration of this post (for the idiom angle use the
   idiom itself). English, no brand names, no famous quotes.
 - image_scene: max 30 words: what the {animal} does in the illustration (pose, expression, props and their colors;
   never pink, magenta or purple), acting out the phrase literally.
-- primary_keyword: ONE phrase a real person types into Google (2-6 words, lowercase), specific long-tail. For the idiom
-  angle use "<idiom> meaning". Otherwise it must contain "{animal}" and usually "{p['label']}" or "{p['one']}".
+- primary_keyword: ONE phrase a real person types into Google (2-8 words, lowercase), specific long-tail. For the idiom
+  angle use "<idiom> meaning". For the question angle use the question itself in lowercase without the question mark.
+  Otherwise it must contain "{animal}".
 - secondary_keywords: 4-6 related long-tail phrases people genuinely search.
 - title: max 60 characters (hard limit 66), primary keyword (or close variant) near the start, one concrete hook.
-  Year {today.year} only for gift guides or seasonal posts. No clickbait, no ALL CAPS, no quotes, no trailing period.
+  Year {today.year} only for seasonal posts. No clickbait, no ALL CAPS, no quotes, no trailing period. Do not start with a
+  number followed by "cute", "cutest" or "best".
 - meta_description: 140-155 characters, includes the primary keyword once, a concrete benefit and a soft call to action.
 - search_intent: "commercial", "informational" or "transactional".
 
-Return ONLY a JSON object with the keys: featured_idiom, image_phrase, image_scene, title, primary_keyword,
-secondary_keywords, meta_description, search_intent.
+Return ONLY a JSON object with the keys: featured_idiom, featured_question, image_phrase, image_scene, title,
+primary_keyword, secondary_keywords, meta_description, search_intent.
 """
 
     def ok(t):
@@ -813,6 +991,11 @@ secondary_keywords, meta_description, search_intent.
         idiom = str(data.get("featured_idiom") or "").strip().strip('"')
         if PROFANITY_RE.search(idiom):
             idiom = ""
+        question = re.sub(r"\s+", " ", str(data.get("featured_question") or "")).strip().strip('"')
+        if question and not question.endswith("?"):
+            question += "?"
+        if PROFANITY_RE.search(question) or len(question) > 90:
+            question = ""
         phrase = re.sub(r"[^A-Za-z0-9 '!?]", "", str(data.get("image_phrase") or idiom or ""))[:32].strip()
         plan = {
             "image_phrase": "" if PROFANITY_RE.search(phrase) else phrase,
@@ -823,8 +1006,10 @@ secondary_keywords, meta_description, search_intent.
             "meta_description": trim_meta(str(data.get("meta_description", ""))),
             "search_intent": str(data.get("search_intent", "commercial")).lower(),
             "featured_idiom": idiom,
+            "featured_question": question,
         }
-        print(f"Plan: '{plan['title']}' | ključna reč: {plan['primary_keyword']}" + (f" | idiom: {idiom}" if idiom else ""))
+        print(f"Plan: '{plan['title']}' | ključna reč: {plan['primary_keyword']}" + (f" | idiom: {idiom}" if idiom else "")
+              + (f" | pitanje: {question}" if question else ""))
         return plan
     print("Plan teme nije uspeo, koristim rezervni plan.")
     kw = f"funny {animal} {p['label']}"
@@ -832,7 +1017,8 @@ secondary_keywords, meta_description, search_intent.
             "secondary_keywords": [f"{animal} {p['one']}", f"{animal} gift ideas", f"cute {animal} {p['label']}"],
             "meta_description": trim_meta(f"Looking for {kw}? Relatable, funny {animal} designs and practical tips for "
                                           f"choosing {p['label']}. See the collection."),
-            "search_intent": "commercial", "featured_idiom": "", "image_phrase": "", "image_scene": ""}
+            "search_intent": "commercial", "featured_idiom": "", "featured_question": "", "image_phrase": "",
+            "image_scene": ""}
 
 
 # ---------------------------------------------------------------------------
@@ -860,6 +1046,13 @@ def build_article_prompt(animal, product, angle, plan, designs, notes, today):
     p = PRODUCTS[product]
     sec = ", ".join(plan["secondary_keywords"]) or "(none)"
     idiom = plan.get("featured_idiom", "")
+    question = plan.get("featured_question", "")
+    informational = angle["id"] in INFO_ANGLES
+    label = p["label"]
+    phrase_rule = (f'- Use the exact phrase "{animal} {label}" at least once in running text (not in a heading), naturally.'
+                   if informational else
+                   f'- Use each of these exact phrases at least once in running text (not in headings): "{animal} {label}", '
+                   f'"{animal} gift ideas".')
     audience = (f"{animal} owners, pet parents and gift shoppers" if is_pet(animal)
                 else f"people who love {animal}s, meme lovers and gift shoppers")
     notes_block = notes.strip() or "(no research notes available: stay general, do not invent specific facts or dates)"
@@ -879,7 +1072,7 @@ SECONDARY KEYWORDS (use naturally where they fit): {sec}
 ANIMAL: {animal}
 PRODUCT FOCUS: {p['label']}
 AUDIENCE: {audience}
-ANGLE: {fill(angle['brief'], animal, product, today, idiom)}
+ANGLE: {fill(angle['brief'], animal, product, today, idiom, question)}
 TODAY: {today.strftime('%B %d, %Y')}
 
 REAL PRODUCTS FROM THE SHOP (talk about these by name; never invent other designs or products):
@@ -910,7 +1103,7 @@ RULES
 - Accurate and honest: no invented statistics, studies, quotes, reviews, customer stories, awards or experts.
   No veterinary, medical or mental-health advice (ADHD/anxiety appear only as light, kind humour, never mocking).
 - Mention {BRAND} or Redbubble at most 2 times. Do not name competitors or other brands.
-- Use each of these exact phrases at least once in running text (not in headings): "{animal} {p['label']}", "{animal} gift ideas".
+{phrase_rule}
 - Avoid these clichés completely: {', '.join(CLICHES[:12])}. At most one emoji in the whole article.
 - Do NOT output <h1>, <html>, <head>, <body>, <style>, <script>, <img> or <a> tags (images and links are added automatically).
 - Output raw HTML only with these tags: p, h2, h3, ul, ol, li, strong, em, table, thead, tbody, tr, th, td, plus the comments
@@ -1742,20 +1935,26 @@ def generate_post():
     today = datetime.date.today()
     optimize_blog_images()                  # brže stranice: stare slike ~800 KB -> ~150 KB (jednom, pa ništa)
     posts = load_posts()
+    apply_index_policy(posts)               # slabi/šablonski stari postovi -> noindex (jednom, posle ništa)
+    repair_old_links(known_shop_animals(load_shop_check()))
+
     today_count = sum(1 for p in posts if p["date_known"] and p["dt_obj"].date() == today)
+    last = max((p["dt_obj"].date() for p in posts if p["date_known"]), default=None)
     if today_count >= MAX_POSTS_PER_DAY:
-        print(f"Danas je već objavljeno {today_count} post(a) (limit MAX_POSTS_PER_DAY={MAX_POSTS_PER_DAY}). "
-              f"Preskačem: kvalitet je važniji od broja postova.")
+        print(f"Danas je već objavljeno {today_count} post(a) (limit MAX_POSTS_PER_DAY={MAX_POSTS_PER_DAY}).")
+        refresh_site(posts)
+        return
+    if last and (today - last).days < MIN_DAYS_BETWEEN_POSTS:
+        print(f"Poslednji post je od {last} (pre {(today - last).days} dana). Novi ide tek posle "
+              f"{MIN_DAYS_BETWEEN_POSTS} dana (MIN_DAYS_BETWEEN_POSTS): manje postova, ali jači.")
+        refresh_site(posts)
         return
 
     client = genai.Client(api_key=GEMINI_API_KEY)
     chosen = choose_animal(posts, today)
-    repair_old_links(known_shop_animals(load_shop_check()))
     if chosen is None:
         # bez novog posta, ali spisak blogova, početna i sitemap se osvežavaju (npr. ako si obrisao neki post)
-        update_blog_index(posts)
-        update_home_latest(posts)
-        update_sitemap(posts)
+        refresh_site(posts)
         return
     animal, shop_items, source = chosen
     available = {it["ptype"] for it in shop_items if it.get("ptype") in PRODUCTS}
@@ -1768,15 +1967,26 @@ def generate_post():
         store_items += [it for it in more if it["link"] not in known][:4 - len(store_items)]
 
     existing_titles = [p["title"] for p in posts if animal in p["animals"]][:15]
-    plan = plan_topic(client, animal, product, angle, store_items, existing_titles, today)
+    recent_titles = [p["title"] for p in sorted(posts, key=lambda x: x["dt_obj"], reverse=True) if p.get("angle")][:30]
+    plan = plan_topic(client, animal, product, angle, store_items, existing_titles, today, recent_titles)
+    for _ in range(2):                       # isti šablon naslova kao skorašnji post -> nova tema/naslov
+        twin = similar_title(plan["title"], animal, posts, days=60, today=today)
+        if not twin:
+            break
+        print(f"Naslov '{plan['title']}' liči na postojeći '{twin}': tražim drugačiji.")
+        plan = plan_topic(client, animal, product, angle, store_items, existing_titles, today, recent_titles,
+                          avoid=plan["title"])
     if angle["id"] == "idiom-meaning" and not plan.get("featured_idiom"):
-        print("Nema dobrog pravog idioma za ovu životinju: tema prelazi na 'funny-designs'.")
-        angle = next(a for a in ANGLES if a["id"] == "funny-designs")
+        print("Nema dobrog pravog idioma za ovu životinju: tema prelazi na 'fun-facts'.")
+        angle = next(a for a in ANGLES if a["id"] == "fun-facts")
+    if angle["id"] == "animal-question" and not plan.get("featured_question"):
+        print("Nema dobrog pitanja za ovu životinju: tema prelazi na 'fun-facts'.")
+        angle = next(a for a in ANGLES if a["id"] == "fun-facts")
     if plan.get("featured_idiom"):           # proizvod sa tim idiomom ide prvi
         key = plan["featured_idiom"].lower()
         store_items.sort(key=lambda it: 0 if it.get("phrase", "").lower() == key else 1)
 
-    notes = research_notes(client, animal, angle, plan.get("featured_idiom", ""))
+    notes = research_notes(client, animal, angle, plan.get("featured_idiom", ""), plan.get("featured_question", ""))
 
     base_slug = "-".join(slugify(plan["primary_keyword"]).split("-")[:8]) or slugify(plan["title"])
     if slugify(animal) not in base_slug:
@@ -1792,7 +2002,7 @@ def generate_post():
     article = auto_link_keywords(article, animal)
     article = insert_cta(article, animal, product)
     article = add_toc(article)
-    related = get_related_posts_html(slug, animal, posts)
+    related = get_related_posts_html(slug, animal, [p for p in posts if not p["noindex"]])
 
     p = PRODUCTS[product]
     topic = plan["title"]
@@ -1866,9 +2076,7 @@ def generate_post():
     print(f"Blog post kreiran: blog/{slug}.html")
 
     all_posts = load_posts()
-    update_blog_index(all_posts)
-    update_home_latest(all_posts)
-    update_sitemap(all_posts)
+    refresh_site(all_posts)
     update_rss(topic, post_url, article, abs_images[0] if abs_images else None)
     notify_indexnow(post_url)
 
