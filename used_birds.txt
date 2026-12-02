@@ -1,7 +1,11 @@
+belted kingfisher
 bohemian waxwing
 canada goose
+cockatiel
+common loon
 dunnock
 emperor penguin
+european bee-eater
 european robin
 evening grosbeak
 green woodpecker
@@ -13,3 +17,4 @@ steller's jay
 white stork
 wood pigeon
 wren
+yellowhammer
