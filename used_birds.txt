@@ -6,15 +6,20 @@ common loon
 dunnock
 emperor penguin
 european bee-eater
+european greenfinch
 european robin
 evening grosbeak
+great tit
 green woodpecker
 house sparrow
+indigo bunting
 northern cardinal
+ostrich
 sandhill crane
 snowy owl
 steller's jay
 white stork
+wild turkey
 wood pigeon
 wren
 yellowhammer
