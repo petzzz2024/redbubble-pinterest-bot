@@ -2,6 +2,7 @@ belted kingfisher
 bohemian waxwing
 canada goose
 cockatiel
+common kestrel
 common loon
 dunnock
 emperor penguin
@@ -15,10 +16,14 @@ house sparrow
 indigo bunting
 northern cardinal
 ostrich
+oystercatcher
+peacock
+red-tailed hawk
 sandhill crane
 snowy owl
 steller's jay
 white stork
+white-breasted nuthatch
 wild turkey
 wood pigeon
 wren

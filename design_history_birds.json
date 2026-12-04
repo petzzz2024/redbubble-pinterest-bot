@@ -11,7 +11,8 @@
   "great horned owl": 1,
   "emperor penguin": 1,
   "steller's jay": 1,
-  "gentoo penguin": 1
+  "gentoo penguin": 2,
+  "little owl": 1
  },
  "designs": [
   {
@@ -2077,6 +2078,142 @@
    "title": "Trash Branch - Funny Indigo Bunting Judgy Character",
    "text": "TRASH BRANCH",
    "primary_keyword": "funny indigo bunting"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "idiom",
+   "animal": "red-tailed hawk",
+   "title": "Not A Morning Bird - Funny Red-Tailed Hawk Art",
+   "text": "NOT A MORNING BIRD",
+   "primary_keyword": "funny red-tailed hawk"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "red-tailed hawk",
+   "title": "Can I Identify That - Red-Tailed Hawk Birding Joke",
+   "text": "CAN I IDENTIFY THAT?",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "red-tailed hawk",
+   "title": "Big Scope Energy - Funny Birding Red-Tailed Hawk",
+   "text": "BIG SCOPE ENERGY",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "character",
+   "animal": "red-tailed hawk",
+   "title": "I Am The View - Sassy Red-Tailed Hawk Character",
+   "text": "I AM THE VIEW",
+   "primary_keyword": "sassy bird"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "peacock",
+   "title": "Check Off - Funny Peacock Birdwatcher Checklist Art",
+   "text": "CHECK OFF",
+   "primary_keyword": "birding gifts for dad"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "peacock",
+   "title": "Heavy Glass - Funny Peacock Bird Photography Art",
+   "text": "HEAVY GLASS",
+   "primary_keyword": "funny birding shirts"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "character",
+   "animal": "peacock",
+   "title": "My Lawn - Sassy Peacock Guard Bird Art",
+   "text": "MY LAWN",
+   "primary_keyword": "peacock themed gifts for her"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "common kestrel",
+   "title": "Missed That One - Funny Birder Common Kestrel",
+   "text": "MISSED THAT ONE",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "common kestrel",
+   "title": "Scanning For Rare Bird - Common Kestrel Birder",
+   "text": "SCANNING FOR RARE BIRD",
+   "primary_keyword": "birding gifts for men"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "character",
+   "animal": "common kestrel",
+   "title": "My Treasure - Funny Sassy Common Kestrel",
+   "text": "MY TREASURE",
+   "primary_keyword": "funny common kestrel"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "idiom",
+   "animal": "white-breasted nuthatch",
+   "title": "Early Bird Mood - Funny White-Breasted Nuthatch Bird Coffee Joke",
+   "text": "EARLY BIRD MOOD",
+   "primary_keyword": "nuthatch coffee"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "white-breasted nuthatch",
+   "title": "Patch Legend - Funny White-Breasted Nuthatch Birder Joke",
+   "text": "PATCH LEGEND",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "white-breasted nuthatch",
+   "title": "Hurry Up Human - Funny Impatient Birdwatcher White-Breasted Nuthatch",
+   "text": "HURRY UP HUMAN",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "character",
+   "animal": "white-breasted nuthatch",
+   "title": "Do Not Disturb - Funny White-Breasted Nuthatch Character Art",
+   "text": "DO NOT DISTURB",
+   "primary_keyword": "funny nuthatch"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "idiom",
+   "animal": "oystercatcher",
+   "title": "Monday Ruffles - Funny Oystercatcher Sarcastic Meme",
+   "text": "MONDAY RUFFLES",
+   "primary_keyword": "funny oystercatcher"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "oystercatcher",
+   "title": "Found A Target - Funny Oystercatcher Birding Meme",
+   "text": "FOUND A TARGET",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-04",
+   "type": "birder",
+   "animal": "oystercatcher",
+   "title": "Too Loud Noise - Funny Oystercatcher Birder Meme",
+   "text": "TOO LOUD NOISE",
+   "primary_keyword": "birding humor"
   }
  ]
 }
