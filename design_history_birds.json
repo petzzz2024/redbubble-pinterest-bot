@@ -12,7 +12,10 @@
   "emperor penguin": 1,
   "steller's jay": 1,
   "gentoo penguin": 2,
-  "little owl": 1
+  "little owl": 2,
+  "barred owl": 1,
+  "anna's hummingbird": 1,
+  "herring gull": 1
  },
  "designs": [
   {
@@ -2214,6 +2217,102 @@
    "title": "Too Loud Noise - Funny Oystercatcher Birder Meme",
    "text": "TOO LOUD NOISE",
    "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "gentoo penguin",
+   "title": "Seasick For Lifers - Funny Gentoo Penguin Pelagic Birder Art",
+   "text": "SEASICK FOR LIFERS",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "gentoo penguin",
+   "title": "Sound Only Expert - Funny Gentoo Penguin Birder Joke",
+   "text": "SOUND ONLY EXPERT",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "character",
+   "animal": "gentoo penguin",
+   "title": "Ready To Go - Sassy Gentoo Penguin Character",
+   "text": "READY TO GO",
+   "primary_keyword": "funny penguin"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "red kite",
+   "title": "Highway Drifter - Funny Red Kite Roadside Birder Joke",
+   "text": "HIGHWAY DRIFTER",
+   "primary_keyword": "funny birding shirts"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "red kite",
+   "title": "Yard Count Winner - Funny Red Kite Backyard Birder Art",
+   "text": "YARD COUNT WINNER",
+   "primary_keyword": "birders garden"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "character",
+   "animal": "red kite",
+   "title": "Bow Down - Sassy Red Kite Character Art",
+   "text": "BOW DOWN",
+   "primary_keyword": "red kite shirt"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "mute swan",
+   "title": "Same Bird Again - Funny Mute Swan Birding Checklist",
+   "text": "SAME BIRD AGAIN",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "mute swan",
+   "title": "I Looked Wrong Way - Funny Mute Swan Birding Fails",
+   "text": "I LOOKED WRONG WAY",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "character",
+   "animal": "mute swan",
+   "title": "Move Back Right Now - Sassy Mute Swan Boss",
+   "text": "MOVE BACK RIGHT NOW",
+   "primary_keyword": "funny swan"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "white-throated sparrow",
+   "title": "Old Sam Peabody - White-Throated Sparrow Birder Joke",
+   "text": "OLD SAM PEABODY",
+   "primary_keyword": "birder humor"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "birder",
+   "animal": "white-throated sparrow",
+   "title": "Hidden Twig - Funny White-Throated Sparrow Birder Meme",
+   "text": "HIDDEN TWIG",
+   "primary_keyword": "white-throated sparrow"
+  },
+  {
+   "date": "2026-12-07",
+   "type": "character",
+   "animal": "white-throated sparrow",
+   "title": "Cheap Seed - Sassy White-Throated Sparrow Character Art",
+   "text": "CHEAP SEED",
+   "primary_keyword": "funny white-throated sparrow"
   }
  ]
 }
