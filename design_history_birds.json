@@ -15,7 +15,11 @@
   "little owl": 2,
   "barred owl": 1,
   "anna's hummingbird": 1,
-  "herring gull": 1
+  "herring gull": 1,
+  "galah": 1,
+  "golden oriole": 1,
+  "secretary bird": 1,
+  "eurasian eagle-owl": 1
  },
  "designs": [
   {
@@ -2313,6 +2317,118 @@
    "title": "Cheap Seed - Sassy White-Throated Sparrow Character Art",
    "text": "CHEAP SEED",
    "primary_keyword": "funny white-throated sparrow"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "idiom",
+   "animal": "european goldfinch",
+   "title": "Nest Egg - Funny European Goldfinch Savings Meme",
+   "text": "NEST EGG",
+   "primary_keyword": "european goldfinch"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "european goldfinch",
+   "title": "Paused For Song - Funny European Goldfinch Birdwatcher Joke",
+   "text": "PAUSED FOR SONG",
+   "primary_keyword": "funny birding shirts"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "european goldfinch",
+   "title": "Heavy Guide - Funny European Goldfinch Field Book Art",
+   "text": "HEAVY GUIDE",
+   "primary_keyword": "funny birding memes"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "character",
+   "animal": "european goldfinch",
+   "title": "Got Tea - Sassy European Goldfinch Gossip Character",
+   "text": "GOT TEA?",
+   "primary_keyword": "european goldfinch shirt"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "burrowing owl",
+   "title": "Dawn Horizon Scan - Funny Burrowing Owl Birder Art",
+   "text": "DAWN HORIZON SCAN",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "burrowing owl",
+   "title": "Tick Off The List - Funny Burrowing Owl Birder Meme",
+   "text": "TICK OFF THE LIST",
+   "primary_keyword": "funny birding memes"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "character",
+   "animal": "burrowing owl",
+   "title": "Keep Out Now - Sassy Burrowing Owl Territorial Art",
+   "text": "KEEP OUT NOW",
+   "primary_keyword": "burrowing owl sticker"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "idiom",
+   "animal": "carolina wren",
+   "title": "Time Flies - Funny Carolina Wren Meme",
+   "text": "TIME FLIES",
+   "primary_keyword": "funny bird quote"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "carolina wren",
+   "title": "Route Maps Only - Funny Carolina Wren Birder Art",
+   "text": "ROUTE MAPS ONLY",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "carolina wren",
+   "title": "Bad Focus Luck - Funny Carolina Wren Birder Joke",
+   "text": "BAD FOCUS LUCK",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "character",
+   "animal": "carolina wren",
+   "title": "Not Tasty - Sassy Carolina Wren Character Art",
+   "text": "NOT TASTY",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "killdeer",
+   "title": "Loud Alarm Sound - Funny Killdeer Birder Joke Art",
+   "text": "LOUD ALARM SOUND",
+   "primary_keyword": "funny birding shirts"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "birder",
+   "animal": "killdeer",
+   "title": "Glass Stained Face - Funny Killdeer Birder Binoculars",
+   "text": "GLASS STAINED FACE",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-08",
+   "type": "character",
+   "animal": "killdeer",
+   "title": "Go Away Human - Sassy Killdeer Character Bird Art",
+   "text": "GO AWAY HUMAN",
+   "primary_keyword": "funny killdeer"
   }
  ]
 }
