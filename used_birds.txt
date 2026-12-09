@@ -1,3 +1,5 @@
+american kestrel
+anna's hummingbird
 belted kingfisher
 bohemian waxwing
 burrowing owl
@@ -13,12 +15,14 @@ european goldfinch
 european greenfinch
 european robin
 evening grosbeak
+firecrest
 gentoo penguin
 great tit
 green woodpecker
 house sparrow
 indigo bunting
 killdeer
+little owl
 mute swan
 northern cardinal
 ostrich
@@ -29,6 +33,7 @@ red-tailed hawk
 sandhill crane
 snowy owl
 steller's jay
+superb fairywren
 white stork
 white-breasted nuthatch
 white-throated sparrow
