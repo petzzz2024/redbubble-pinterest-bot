@@ -19,7 +19,8 @@
   "galah": 1,
   "golden oriole": 1,
   "secretary bird": 1,
-  "eurasian eagle-owl": 1
+  "eurasian eagle-owl": 1,
+  "collared dove": 1
  },
  "designs": [
   {
@@ -2565,6 +2566,142 @@
    "title": "Too Close - Sassy Annas Hummingbird Character Art",
    "text": "TOO CLOSE",
    "primary_keyword": "sassy annas hummingbird"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "osprey",
+   "title": "My Patch Is Blocked - Funny Birder Osprey Meme",
+   "text": "MY PATCH IS BLOCKED",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "osprey",
+   "title": "Checking The Alerts - Funny Birder Osprey Meme",
+   "text": "CHECKING THE ALERTS",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "character",
+   "animal": "osprey",
+   "title": "My Marsh Only - Funny Osprey Character",
+   "text": "MY MARSH ONLY",
+   "primary_keyword": "osprey birding"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "idiom",
+   "animal": "budgerigar",
+   "title": "Not A Social Bird - Funny Budgerigar Introvert Meme",
+   "text": "NOT A SOCIAL BIRD",
+   "primary_keyword": "introvert budgie"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "idiom",
+   "animal": "budgerigar",
+   "title": "Bird Brain Moment - Funny Budgerigar Brain Meme",
+   "text": "BIRD BRAIN MOMENT",
+   "primary_keyword": "bird brain"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "budgerigar",
+   "title": "Lens Cap On - Funny Budgerigar Birder Meme",
+   "text": "LENS CAP ON",
+   "primary_keyword": "birder humor"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "idiom",
+   "animal": "eurasian eagle-owl",
+   "title": "Night Owl Problems - Funny Eurasian Eagle-Owl Humor Meme",
+   "text": "NIGHT OWL PROBLEMS",
+   "primary_keyword": "night owl"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "eurasian eagle-owl",
+   "title": "Too Tiny Bins - Funny Eurasian Eagle-Owl Birding Joke",
+   "text": "TOO TINY BINS",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "eurasian eagle-owl",
+   "title": "Car Wait - Funny Eurasian Eagle-Owl Birdwatcher Meme Art",
+   "text": "CAR WAIT",
+   "primary_keyword": "bird watcher gift"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "character",
+   "animal": "eurasian eagle-owl",
+   "title": "Bored Of That - Funny Eurasian Eagle-Owl Birder Joke",
+   "text": "BORED OF THAT",
+   "primary_keyword": "funny eurasian eagle-owl"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "idiom",
+   "animal": "baltimore oriole",
+   "title": "Fly High - Funny Baltimore Oriole Pilot Joke Art",
+   "text": "FLY HIGH",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "baltimore oriole",
+   "title": "Big Glass - Funny Baltimore Oriole Birdwatcher Meme",
+   "text": "BIG GLASS",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "baltimore oriole",
+   "title": "Tick Done - Funny Baltimore Oriole Checklist Meme",
+   "text": "TICK DONE",
+   "primary_keyword": "funny birding gifts"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "idiom",
+   "animal": "scarlet macaw",
+   "title": "A Little Bird Told Me - Funny Scarlet Macaw Gossip Meme",
+   "text": "A LITTLE BIRD TOLD ME",
+   "primary_keyword": "scarlet macaw bird"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "scarlet macaw",
+   "title": "Wrong Direction - Funny Scarlet Macaw Birdwatcher Joke Art",
+   "text": "WRONG DIRECTION",
+   "primary_keyword": "birding gifts"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "birder",
+   "animal": "scarlet macaw",
+   "title": "Rare Ping - Funny Scarlet Macaw Birdwatcher Joke Art",
+   "text": "RARE PING",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-10",
+   "type": "character",
+   "animal": "scarlet macaw",
+   "title": "More Snacks - Sassy Scarlet Macaw Loud Parrot Art",
+   "text": "MORE SNACKS",
+   "primary_keyword": "cute scarlet macaw"
   }
  ]
 }

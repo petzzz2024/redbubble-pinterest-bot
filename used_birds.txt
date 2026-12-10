@@ -1,7 +1,9 @@
 american kestrel
 anna's hummingbird
+baltimore oriole
 belted kingfisher
 bohemian waxwing
+budgerigar
 burrowing owl
 canada goose
 carolina wren
@@ -10,6 +12,7 @@ common kestrel
 common loon
 dunnock
 emperor penguin
+eurasian eagle-owl
 european bee-eater
 european goldfinch
 european greenfinch
@@ -25,12 +28,14 @@ killdeer
 little owl
 mute swan
 northern cardinal
+osprey
 ostrich
 oystercatcher
 peacock
 red kite
 red-tailed hawk
 sandhill crane
+scarlet macaw
 snowy owl
 steller's jay
 superb fairywren
