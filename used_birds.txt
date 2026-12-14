@@ -20,8 +20,10 @@ european robin
 evening grosbeak
 firecrest
 gentoo penguin
+gray catbird
 great tit
 green woodpecker
+herring gull
 house sparrow
 indigo bunting
 killdeer
@@ -37,6 +39,8 @@ red-tailed hawk
 sandhill crane
 scarlet macaw
 snowy owl
+song sparrow
+song thrush
 steller's jay
 superb fairywren
 white stork

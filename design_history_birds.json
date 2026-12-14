@@ -17,10 +17,13 @@
   "anna's hummingbird": 1,
   "herring gull": 1,
   "galah": 1,
-  "golden oriole": 1,
+  "golden oriole": 2,
   "secretary bird": 1,
   "eurasian eagle-owl": 1,
-  "collared dove": 1
+  "collared dove": 1,
+  "african grey parrot": 1,
+  "house finch": 1,
+  "treecreeper": 1
  },
  "designs": [
   {
@@ -2702,6 +2705,142 @@
    "title": "More Snacks - Sassy Scarlet Macaw Loud Parrot Art",
    "text": "MORE SNACKS",
    "primary_keyword": "cute scarlet macaw"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "idiom",
+   "animal": "song thrush",
+   "title": "Ruffled Feathers Daily - Funny Song Thrush Chaos Art",
+   "text": "RUFFLED FEATHERS DAILY",
+   "primary_keyword": "ruffled feathers"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "idiom",
+   "animal": "song thrush",
+   "title": "My Ducks Not Row - Funny Song Thrush Mental Health Meme",
+   "text": "MY DUCKS NOT ROW",
+   "primary_keyword": "funny song thrush"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "song thrush",
+   "title": "Dawn Chorus Duty - Funny Song Thrush Birder Joke Art",
+   "text": "DAWN CHORUS DUTY",
+   "primary_keyword": "funny birding memes"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "song thrush",
+   "title": "Lost All Time - Funny Song Thrush Birdwatcher Meme",
+   "text": "LOST ALL TIME",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "character",
+   "animal": "song thrush",
+   "title": "I Am The Hammer - Sassy Song Thrush Character Art",
+   "text": "I AM THE HAMMER",
+   "primary_keyword": "song thrush art"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "idiom",
+   "animal": "gray catbird",
+   "title": "In The Catbird Seat - Gray Catbird Introvert Humor",
+   "text": "IN THE CATBIRD SEAT",
+   "primary_keyword": "gray catbird introvert"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "idiom",
+   "animal": "gray catbird",
+   "title": "On A Wing - Cute Gray Catbird Pilot Bird Meme",
+   "text": "ON A WING",
+   "primary_keyword": "funny gray catbird"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "gray catbird",
+   "title": "Not A Real Cat - Funny Gray Catbird Birder Meme",
+   "text": "NOT A REAL CAT",
+   "primary_keyword": "gray catbird birder"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "gray catbird",
+   "title": "That Is No Kitten - Funny Gray Catbird Birder Joke",
+   "text": "THAT IS NO KITTEN",
+   "primary_keyword": "funny birding memes"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "idiom",
+   "animal": "herring gull",
+   "title": "Not So Gullible - Herring Gull Funny Pun Meme",
+   "text": "NOT SO GULLIBLE",
+   "primary_keyword": "funny seagull art"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "herring gull",
+   "title": "Ignoring The Rare - Herring Gull Funny Birder Joke",
+   "text": "IGNORED AGAIN",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "herring gull",
+   "title": "Smarty Pants - Herring Gull Funny Birder Meme",
+   "text": "SMARTER THAN THAT",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "character",
+   "animal": "herring gull",
+   "title": "I Own The Pier - Herring Gull Sassy Art",
+   "text": "I OWN THE PIER",
+   "primary_keyword": "funny gull art"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "idiom",
+   "animal": "song sparrow",
+   "title": "Pecking Away Daily - Funny Song Sparrow Work Meme",
+   "text": "PECKING AWAY DAILY",
+   "primary_keyword": "funny birding shirts"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "song sparrow",
+   "title": "You Dipped Me - Funny Song Sparrow Birder Joke",
+   "text": "YOU DIPPED ME",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "birder",
+   "animal": "song sparrow",
+   "title": "Blank Page Blues - Funny Song Sparrow Birdwatcher Joke",
+   "text": "BLANK PAGE BLUES",
+   "primary_keyword": "birding humor"
+  },
+  {
+   "date": "2026-12-14",
+   "type": "character",
+   "animal": "song sparrow",
+   "title": "Are You Leaving? - Sassy Song Sparrow Opinion Art",
+   "text": "ARE YOU LEAVING?",
+   "primary_keyword": "sassy bird"
   }
  ]
 }
