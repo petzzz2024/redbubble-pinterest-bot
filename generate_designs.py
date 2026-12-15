@@ -21,6 +21,7 @@ Isti tok kao bot za životinje, prepravljen za birding nišu:
 
 Opcije (environment promenljive, sve su opcione):
   BIRDS_PER_RUN=5   DESIGNS_PER_BIRD=5   IDIOMS_PER_BIRD=2   BIRDER_PER_BIRD=2   IMAGE_ATTEMPTS=3   TARGET_SIZE=8000
+  MIN_DESIGNS_PER_BIRD=2 -> ptica se šalje ako ima bar toliko koncepata/slika (1 = šalje se i jedna jedina slika)
   KEEP_FLAGGED=1         -> pošalji i slike koje ni posle svih pokušaja ne prođu proveru (podrazumevano se ne šalju)
   (stara imena ANIMALS_PER_RUN / DESIGNS_PER_ANIMAL i dalje rade)
   STICKER_BORDER=1       -> doda beli obrub nalepnice oko dizajna (podrazumevano isključeno)
@@ -1075,7 +1076,8 @@ ANIMALS_PER_RUN = env_int("BIRDS_PER_RUN", env_int("ANIMALS_PER_RUN", 5))
 DESIGNS_PER_ANIMAL = env_int("DESIGNS_PER_BIRD", env_int("DESIGNS_PER_ANIMAL", 5))
 IDIOMS_PER_ANIMAL = min(DESIGNS_PER_ANIMAL, env_int("IDIOMS_PER_BIRD", 2))
 BIRDER_PER_ANIMAL = min(DESIGNS_PER_ANIMAL - IDIOMS_PER_ANIMAL, env_int("BIRDER_PER_BIRD", 2))   # ostatak su "karakter"
-MIN_DESIGNS_PER_ANIMAL = min(3, DESIGNS_PER_ANIMAL)
+# Ptica se šalje ako ima bar ovoliko dizajna (ranije 3: ptica sa 2 gotove slike se bacala, a slike su već plaćene)
+MIN_DESIGNS_PER_ANIMAL = max(1, min(env_int("MIN_DESIGNS_PER_BIRD", 2), DESIGNS_PER_ANIMAL))
 # Tvoji postojeći hitovi: bot ih nikad ne pravi ponovo, samo varijacije
 OWN_BESTSELLER_TITLES = ["My Ducks Are Not In A Row - Funny Chaos ADHD Mental Health Meme",
                          "Danger Candy Neon Poison Dart Frog Aesthetic", "Lazy Turtle", "Winter Assassin White Stoat Hiding",
