@@ -13,17 +13,20 @@
   "steller's jay": 1,
   "gentoo penguin": 2,
   "little owl": 2,
-  "barred owl": 1,
+  "barred owl": 2,
   "anna's hummingbird": 1,
   "herring gull": 1,
   "galah": 1,
-  "golden oriole": 2,
-  "secretary bird": 1,
+  "golden oriole": 3,
+  "secretary bird": 2,
   "eurasian eagle-owl": 1,
   "collared dove": 1,
   "african grey parrot": 1,
   "house finch": 1,
-  "treecreeper": 1
+  "treecreeper": 2,
+  "great egret": 1,
+  "eurasian hoopoe": 1,
+  "northern flicker": 1
  },
  "designs": [
   {
@@ -2841,6 +2844,38 @@
    "title": "Are You Leaving? - Sassy Song Sparrow Opinion Art",
    "text": "ARE YOU LEAVING?",
    "primary_keyword": "sassy bird"
+  },
+  {
+   "date": "2026-12-15",
+   "type": "idiom",
+   "animal": "house finch",
+   "title": "Total House Arrest - Funny House Finch Introvert Meme",
+   "text": "TOTAL HOUSE ARREST",
+   "primary_keyword": "funny house finch"
+  },
+  {
+   "date": "2026-12-15",
+   "type": "idiom",
+   "animal": "house finch",
+   "title": "Eat Like A Bird - Funny House Finch Foodie Meme",
+   "text": "I EAT LIKE A BIRD",
+   "primary_keyword": "house finch gift"
+  },
+  {
+   "date": "2026-12-15",
+   "type": "birder",
+   "animal": "house finch",
+   "title": "Not A Purple Finch - Funny Birder House Finch Art",
+   "text": "NOT A PURPLE FINCH",
+   "primary_keyword": "funny birding memes"
+  },
+  {
+   "date": "2026-12-15",
+   "type": "character",
+   "animal": "house finch",
+   "title": "The Mess Is Art - Sassy House Finch Bird Art",
+   "text": "THE MESS IS ART",
+   "primary_keyword": "house finch bird"
   }
  ]
 }

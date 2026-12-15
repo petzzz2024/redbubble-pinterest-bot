@@ -24,6 +24,7 @@ gray catbird
 great tit
 green woodpecker
 herring gull
+house finch
 house sparrow
 indigo bunting
 killdeer
