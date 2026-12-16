@@ -116,15 +116,15 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://petzzz.world/blog/fun-sea-otter-facts.html</loc>
-    <lastmod>2026-10-30</lastmod>
-    <image:image><image:loc>https://petzzz.world/blog/images/fun-sea-otter-facts.jpg</image:loc></image:image>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://petzzz.world/blog/hedgehog-aesthetic.html</loc>
     <lastmod>2026-10-30</lastmod>
     <image:image><image:loc>https://petzzz.world/blog/images/hedgehog-aesthetic.jpg</image:loc></image:image>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://petzzz.world/blog/fun-sea-otter-facts.html</loc>
+    <lastmod>2026-10-30</lastmod>
+    <image:image><image:loc>https://petzzz.world/blog/images/fun-sea-otter-facts.jpg</image:loc></image:image>
     <priority>0.8</priority>
   </url>
   <url>
