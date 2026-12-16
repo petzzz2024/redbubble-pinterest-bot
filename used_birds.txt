@@ -1,6 +1,7 @@
 american kestrel
 anna's hummingbird
 baltimore oriole
+barred owl
 belted kingfisher
 bohemian waxwing
 budgerigar
@@ -8,6 +9,7 @@ burrowing owl
 canada goose
 carolina wren
 cockatiel
+collared dove
 common kestrel
 common loon
 dunnock
@@ -21,6 +23,7 @@ evening grosbeak
 firecrest
 gentoo penguin
 gray catbird
+great egret
 great tit
 green woodpecker
 herring gull
@@ -36,6 +39,7 @@ ostrich
 oystercatcher
 peacock
 red kite
+red-bellied woodpecker
 red-tailed hawk
 sandhill crane
 scarlet macaw
@@ -44,6 +48,7 @@ song sparrow
 song thrush
 steller's jay
 superb fairywren
+treecreeper
 white stork
 white-breasted nuthatch
 white-throated sparrow
