@@ -26,6 +26,7 @@ gray catbird
 great egret
 great tit
 green woodpecker
+grey wagtail
 herring gull
 house finch
 house sparrow
@@ -34,6 +35,7 @@ killdeer
 little owl
 mute swan
 northern cardinal
+northern flicker
 osprey
 ostrich
 oystercatcher
@@ -41,8 +43,11 @@ peacock
 red kite
 red-bellied woodpecker
 red-tailed hawk
+rock pigeon
 sandhill crane
 scarlet macaw
+scarlet tanager
+secretary bird
 snowy owl
 song sparrow
 song thrush

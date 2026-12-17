@@ -26,7 +26,8 @@
   "treecreeper": 2,
   "great egret": 1,
   "eurasian hoopoe": 1,
-  "northern flicker": 1
+  "northern flicker": 1,
+  "eurasian siskin": 1
  },
  "designs": [
   {
@@ -2996,6 +2997,118 @@
    "title": "Hard No - Sassy Red-bellied Woodpecker Character Art",
    "text": "HARD NO",
    "primary_keyword": "sassy bird"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "idiom",
+   "animal": "grey wagtail",
+   "title": "Such An Odd Bird - Funny Grey Wagtail Introvert Meme",
+   "text": "SUCH AN ODD BIRD",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "grey wagtail",
+   "title": "My Spark Bird - Grey Wagtail Birding Meme",
+   "text": "MY SPARK BIRD",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "grey wagtail",
+   "title": "My Local Patch - Grey Wagtail Birder Humor",
+   "text": "MY LOCAL PATCH",
+   "primary_keyword": "birding gift ideas"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "character",
+   "animal": "grey wagtail",
+   "title": "This Spot Stinks - Sassy Grey Wagtail Character",
+   "text": "THIS SPOT STINKS",
+   "primary_keyword": "funny birding memes"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "northern flicker",
+   "title": "Frozen On Target - Funny Northern Flicker Birder Joke",
+   "text": "FROZEN ON TARGET",
+   "primary_keyword": "funny northern flicker"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "character",
+   "animal": "northern flicker",
+   "title": "Upgrade The Menu - Northern Flicker Sassy Bird Art",
+   "text": "UPGRADE THE MENU",
+   "primary_keyword": "sassy northern flicker"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "secretary bird",
+   "title": "Major Lifer Found - Funny Secretary Bird Birder Meme",
+   "text": "MAJOR LIFER FOUND",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "secretary bird",
+   "title": "Waiting In Car - Funny Secretary Bird Birdwatcher Meme",
+   "text": "WAITING IN CAR",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "character",
+   "animal": "secretary bird",
+   "title": "Too Much Tangled - Sassy Secretary Bird Character Art",
+   "text": "TOO MUCH TANGLED!",
+   "primary_keyword": "sassy secretary bird"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "scarlet tanager",
+   "title": "That Is Not It - Funny Scarlet Tanager Birder Joke",
+   "text": "THAT IS NOT IT",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "character",
+   "animal": "scarlet tanager",
+   "title": "This Branch Is Filthy! - Sassy Scarlet Tanager Character Art",
+   "text": "THIS BRANCH IS FILTHY!",
+   "primary_keyword": "funny birding"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "rock pigeon",
+   "title": "Phone Over Pigeon - Funny Rock Pigeon Birder Joke Art",
+   "text": "PHONE OVER PIGEON",
+   "primary_keyword": "birder humor"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "birder",
+   "animal": "rock pigeon",
+   "title": "I Know This One - Funny Rock Pigeon Birder Meme",
+   "text": "I KNOW THIS ONE",
+   "primary_keyword": "bird watching gifts"
+  },
+  {
+   "date": "2026-12-17",
+   "type": "character",
+   "animal": "rock pigeon",
+   "title": "Top Secret - Funny Rock Pigeon Character Bird Art",
+   "text": "TOP SECRET",
+   "primary_keyword": "funny bird art"
   }
  ]
 }
