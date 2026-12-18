@@ -6,12 +6,18 @@
   </url>
   <url>
     <loc>https://petzzz.world/blog.html</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://petzzz.world/privacy.html</loc>
     <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://petzzz.world/blog/why-do-corgis-herd-people.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <image:image><image:loc>https://petzzz.world/blog/images/why-do-corgis-herd-people.jpg</image:loc></image:image>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://petzzz.world/blog/hedgehog-spirit-animal-traits.html</loc>
@@ -128,15 +134,15 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://petzzz.world/blog/english-bulldog-desk-decor.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <image:image><image:loc>https://petzzz.world/blog/images/english-bulldog-desk-decor.jpg</image:loc></image:image>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://petzzz.world/blog/tibetan-fox-birthday-gifts.html</loc>
     <lastmod>2026-10-29</lastmod>
     <image:image><image:loc>https://petzzz.world/blog/images/tibetan-fox-birthday-gifts.jpg</image:loc></image:image>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://petzzz.world/blog/english-bulldog-desk-decor.html</loc>
+    <lastmod>2026-10-29</lastmod>
+    <image:image><image:loc>https://petzzz.world/blog/images/english-bulldog-desk-decor.jpg</image:loc></image:image>
     <priority>0.8</priority>
   </url>
   <url>
@@ -158,27 +164,27 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://petzzz.world/blog/capybara-person.html</loc>
-    <lastmod>2026-10-22</lastmod>
-    <image:image><image:loc>https://petzzz.world/blog/images/capybara-person.jpg</image:loc></image:image>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://petzzz.world/blog/shiba-inu-t-shirts-and-hoodies.html</loc>
     <lastmod>2026-10-22</lastmod>
     <image:image><image:loc>https://petzzz.world/blog/images/shiba-inu-t-shirts-and-hoodies.jpg</image:loc></image:image>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://petzzz.world/blog/english-bulldog-christmas-gifts.html</loc>
-    <lastmod>2026-10-21</lastmod>
-    <image:image><image:loc>https://petzzz.world/blog/images/english-bulldog-christmas-gifts.jpg</image:loc></image:image>
+    <loc>https://petzzz.world/blog/capybara-person.html</loc>
+    <lastmod>2026-10-22</lastmod>
+    <image:image><image:loc>https://petzzz.world/blog/images/capybara-person.jpg</image:loc></image:image>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://petzzz.world/blog/samoyed-gifts-by-recipient.html</loc>
     <lastmod>2026-10-21</lastmod>
     <image:image><image:loc>https://petzzz.world/blog/images/samoyed-gifts-by-recipient.jpg</image:loc></image:image>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://petzzz.world/blog/english-bulldog-christmas-gifts.html</loc>
+    <lastmod>2026-10-21</lastmod>
+    <image:image><image:loc>https://petzzz.world/blog/images/english-bulldog-christmas-gifts.jpg</image:loc></image:image>
     <priority>0.8</priority>
   </url>
 </urlset>
