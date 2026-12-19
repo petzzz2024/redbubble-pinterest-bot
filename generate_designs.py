@@ -106,13 +106,22 @@ TAGS_COUNT = 15
 TAG_MAX_LEN = 30
 MAX_ANIMAL_TAGS = 7          # najviše toliko tagova sme da sadrži samo ime životinje (ostalo: kupac, prilika, tema, stil)
 
-AVAILABLE_MODELS = [
+# Gemini modeli po redu (stanje Gemini API-ja 19.12.2026). Bot uzima prvi koji radi; ako model ne postoji, nema ga na
+# tvom nalogu ili mu je potrošena dnevna kvota, prelazi na sledeći. Redosled možeš promeniti bez diranja koda:
+# GEMINI_MODELS=gemini-helium,gemini-3.8-flash,...
+#   gemini-helium         najnoviji (18.12.2026), Google-ov podrazumevani model, ima besplatni nivo
+#   gemini-4-hydrogen     prethodnik Helium-a, i dalje aktivan, ima besplatni nivo
+#   gemini-3.8-flash      ima besplatni nivo; plaćena cena se duplira od 1.1.2027.
+#   gemini-3.5-flash-lite najjeftiniji aktuelni model, ima besplatni nivo
+#   ostali                stariji rezervni modeli
+AVAILABLE_MODELS = [m.strip() for m in os.getenv("GEMINI_MODELS", "").split(",") if m.strip()] or [
+    'gemini-helium',
+    'gemini-4-hydrogen',
     'gemini-3.8-flash',
     'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
-    'gemini-3.7-flash',
     'gemini-3.6-flash',
-    'gemini-3.5-flash'
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash',
 ]
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -779,10 +788,22 @@ _MODEL_PAUSED = {}
 
 def _model_failed(model, err):
     msg = str(err)
-    if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "quota" in msg.lower():
+    low = msg.lower()
+    if any(k in low for k in ("not found", "not_found", "404", "is not supported", "permission_denied", "403",
+                              "limit: 0", "not available")):
         if model not in _MODEL_DEAD:
-            print(f"    [!] {model}: kvota potrošena -> preskačem ga do kraja pokretanja")
+            print(f"    [!] {model}: model ne postoji ili nije dostupan na tvom nalogu -> sledeći model")
         _MODEL_DEAD.add(model)
+    elif "429" in msg or "RESOURCE_EXHAUSTED" in msg or "quota" in low:
+        if "perday" in low.replace(" ", "") or "per day" in low or "daily" in low:
+            if model not in _MODEL_DEAD:
+                print(f"    [!] {model}: dnevna kvota potrošena -> preskačem ga do kraja pokretanja")
+            _MODEL_DEAD.add(model)
+        else:                                   # ograničenje po minutu: model se samo kratko pauzira
+            m = re.search(r"retry(?:Delay| in)[^0-9]{0,12}(\d+(?:\.\d+)?)\s*s", msg)
+            wait = min(120, float(m.group(1)) + 2) if m else 65
+            _MODEL_PAUSED[model] = time.time() + wait
+            print(f"    [!] {model}: previše zahteva u minuti -> pauza {wait:.0f} s, u međuvremenu sledeći model")
     elif any(s in msg for s in ("503", "UNAVAILABLE", "high demand", "disconnected", "timed out", "Timeout", "timeout",
                                 "500", "INTERNAL")):
         _MODEL_PAUSED[model] = time.time() + 120
@@ -829,7 +850,7 @@ def gemini(prompt, json_mode=False, grounded=False, image=None, validator=None, 
         except Exception as e:
             last_err = e
             _model_failed(model, e)
-            if model not in _MODEL_DEAD:
+            if model not in _MODEL_DEAD and _MODEL_PAUSED.get(model, 0) <= time.time():
                 print(f"    [!] {label}: model {model} nije uspeo ({redact(e)[:120]}). Sledeći...")
             time.sleep(1)
     raise RuntimeError(f"Svi Gemini modeli su otkazali ({label}): {redact(last_err)[:200]}")
