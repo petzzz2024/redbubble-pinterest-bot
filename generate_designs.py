@@ -22,6 +22,11 @@ Isti tok kao bot za životinje, prepravljen za birding nišu:
 Opcije (environment promenljive, sve su opcione):
   BIRDS_PER_RUN=5   DESIGNS_PER_BIRD=5   IDIOMS_PER_BIRD=2   BIRDER_PER_BIRD=2   IMAGE_ATTEMPTS=3   TARGET_SIZE=8000
   MIN_DESIGNS_PER_BIRD=2 -> ptica se šalje ako ima bar toliko koncepata/slika (1 = šalje se i jedna jedina slika)
+  IMAGE_ENGINE=muse      -> (podrazumevano) Muse Image 2, 4 dizajna jedne ptice na jednoj slici, 6 ptica po pokretanju;
+                            IMAGE_ENGINE=zturbo vraća stari način (Z-Image Turbo, 5 ptica x 5 dizajna, tekst u lenti)
+  MAGNIFIC_API_KEY       -> Muse se prvo traži preko Magnific-a; ako ga Magnific API ne prihvati, ide preko Fal-a
+  USE_MAGNIFIC=0         -> odmah preko Fal-a     UPSCALER=recraft|seedvr|none
+  SHEET_ATTEMPTS=1       -> dizajn koji ne prođe proveru se izbacuje (2 = nova slika samo za odbačene)
   KEEP_FLAGGED=1         -> pošalji i slike koje ni posle svih pokušaja ne prođu proveru (podrazumevano se ne šalju)
   (stara imena ANIMALS_PER_RUN / DESIGNS_PER_ANIMAL i dalje rade)
   STICKER_BORDER=1       -> doda beli obrub nalepnice oko dizajna (podrazumevano isključeno)
@@ -78,6 +83,15 @@ USE_SEARCH_GROUNDING = os.getenv("USE_SEARCH_GROUNDING", "1") != "0"
 USE_AUTOSUGGEST = os.getenv("USE_AUTOSUGGEST", "1") != "0"
 
 STICKER_BORDER = os.getenv("STICKER_BORDER", "0") == "1"      # beli obrub nalepnice: isključen; uključi sa STICKER_BORDER=1
+# Muse Image 2: prvo preko Magnific-a (tvoj MAGNIFIC_API_KEY), a ako ga Magnific API ne prihvati, preko Fal-a ($0.01/slika)
+MAGNIFIC_API_KEY = os.getenv("MAGNIFIC_API_KEY")
+MAGNIFIC_MODEL = os.getenv("MAGNIFIC_MODEL", "muse-image-2")
+USE_MAGNIFIC = os.getenv("USE_MAGNIFIC", "1") != "0"
+FAL_MUSE_ENDPOINT = os.getenv("FAL_MUSE_ENDPOINT", "meta/muse-image-2")
+UPSCALER = os.getenv("UPSCALER", "recraft").strip().lower()    # recraft (0,4 centa) | seedvr (~1,3 centa, oštriji) | none
+# Dizajn koji ne prođe proveru se samo izbacuje (bez nove slike, bez dodatnog troška). SHEET_ATTEMPTS=2 bi za
+# odbačene dizajne pravio još jednu sliku.
+SHEET_ATTEMPTS = max(1, env_int("SHEET_ATTEMPTS", 1))
 
 # Posebni fajlovi za ptice, da se ne mešaju sa botom za životinje (used_animals.txt / design_history.json)
 USED_FILE = os.getenv("USED_FILE", "used_birds.txt")
@@ -1072,10 +1086,18 @@ CONCEPT_TYPES = {
                   "(territorial robin, loud wren, nosy blue tit, patient heron, collector magpie, judgy owl...). Brand voice: "
                   "'Birds with opinions.' Text is optional: none, or 1-6 words the bird says in a speech bubble."),
 }
-ANIMALS_PER_RUN = env_int("BIRDS_PER_RUN", env_int("ANIMALS_PER_RUN", 5))
-DESIGNS_PER_ANIMAL = env_int("DESIGNS_PER_BIRD", env_int("DESIGNS_PER_ANIMAL", 5))
+# Način pravljenja slika:
+#   "muse"   (podrazumevano) = Muse Image 2: 4 dizajna iste ptice na JEDNOJ slici (2x2), bot ih seče, proverava,
+#            uvećava AI upscalerom i skida pozadinu. Detaljniji stil, tekst u luku sa belim obrubom slova.
+#   "zturbo" = stari način: Z-Image Turbo, jedan jednostavan dizajn po slici, tekst u lenti.
+IMAGE_ENGINE = os.getenv("IMAGE_ENGINE", "muse").strip().lower()
+_MUSE = IMAGE_ENGINE != "zturbo"
+ANIMALS_PER_RUN = env_int("BIRDS_PER_RUN", env_int("ANIMALS_PER_RUN", 6 if _MUSE else 5))
+DESIGNS_PER_ANIMAL = min(4, env_int("DESIGNS_PER_BIRD", env_int("DESIGNS_PER_ANIMAL", 4))) if _MUSE else \
+    env_int("DESIGNS_PER_BIRD", env_int("DESIGNS_PER_ANIMAL", 5))
 IDIOMS_PER_ANIMAL = min(DESIGNS_PER_ANIMAL, env_int("IDIOMS_PER_BIRD", 2))
-BIRDER_PER_ANIMAL = min(DESIGNS_PER_ANIMAL - IDIOMS_PER_ANIMAL, env_int("BIRDER_PER_BIRD", 2))   # ostatak su "karakter"
+BIRDER_PER_ANIMAL = min(DESIGNS_PER_ANIMAL - IDIOMS_PER_ANIMAL,
+                        env_int("BIRDER_PER_BIRD", 1 if _MUSE else 2))   # ostatak su "karakter"
 # Ptica se šalje ako ima bar ovoliko dizajna (ranije 3: ptica sa 2 gotove slike se bacala, a slike su već plaćene)
 MIN_DESIGNS_PER_ANIMAL = max(1, min(env_int("MIN_DESIGNS_PER_BIRD", 2), DESIGNS_PER_ANIMAL))
 # Tvoji postojeći hitovi: bot ih nikad ne pravi ponovo, samo varijacije
@@ -1129,6 +1151,33 @@ def research_theme_keywords():
     return found[:30]
 
 
+STYLE_RULES_ZTURBO = """DESIGN RULES (brand style): ONE cute, chubby, round cartoon bird of the given species with the REAL colors and markings
+listed for it (birdwatchers notice every mistake), flat vector look, thick dark navy outline around everything, flat solid
+colors, no gradients, no texture. For idiom and birder concepts the text sits in a ribbon banner with a thick dark outline at
+the bottom. For character concepts the text (if any) is in a white speech bubble with a thick dark outline next to the bird's
+head. Few details, simple props, no thin lines. Text 2-5 short words (long words get misspelled), big and readable
+at thumbnail size (3-4 cm). The bird has a clear facial expression or action."""
+PERCH_RULE_ZTURBO = """The bird stands on the
+banner, on a short branch or on a prop, never on bare ground, and nothing is drawn under it (no shadow, no puddle)."""
+TEXT_RULE_ZTURBO = """- text: the exact phrase on the design, ENGLISH, 2-5 SHORT common words, max 26 characters, no word longer than 9 letters
+  (the image generator misspells long words: say "bins" not "binoculars"), only letters, numbers, spaces, apostrophes, ! and ?.
+  REQUIRED for idiom and birder. For character: "" (no text) or 1-5 words the bird says."""
+STYLE_RULES_MUSE = """DESIGN RULES (brand style): a small funny cartoon SCENE that tells the joke at a glance, like a best-selling t-shirt
+illustration: ONE cute, chubby, very expressive bird of the given species with the REAL colors and markings listed for it
+(birdwatchers notice every mistake), rich detail, soft cel shading, dark outlines, plus 1-2 props that ARE the joke. A
+non-bird companion animal (hedgehog, squirrel, worm...) is allowed only when the joke needs it. The text is arched above
+or below the scene in bold black hand-lettering (it is drawn by the generator, so keep it short and common). The face shows
+the joke: the expression must match the text exactly (whispering = sly smile, tired = half-closed eyes, grumpy = glare).
+The bird's pose is calm and still: wings folded against the body or spread wide and still (never flapping, never motion
+lines), so the generator draws exactly two wings and two legs."""
+PERCH_RULE_MUSE = """The bird sits or stands
+on a short branch, on a prop or inside a prop (a mug, a nest, a hat), or glides with wings spread; nothing is drawn under it
+(no shadow, no puddle, no ground)."""
+TEXT_RULE_MUSE = """- text: the exact phrase on the design, ENGLISH, 2-7 common words, max 34 characters, no word longer than 11 letters,
+  only letters, numbers, spaces, apostrophes, ! and ?. REQUIRED for idiom and birder. For character: "" (no text) or 1-6
+  words the bird says."""
+
+
 def build_concept_prompt(slots, theme_kw, animal_kw, avoid_titles, avoid_texts, feedback, today, banned_words=()):
     slot_lines = []
     for s in slots:
@@ -1149,6 +1198,8 @@ def build_concept_prompt(slots, theme_kw, animal_kw, avoid_titles, avoid_texts, 
                    ". At most 1-2 idiom concepts may fit it, the rest must be evergreen.\n") if seasons else ""
     titles_block = "\n".join(f"- {t}" for t in avoid_titles[-60:]) or "- (none)"
     texts_block = ", ".join(avoid_texts[-300:]) or "(none)"
+    style_rules, perch_rule, text_rule = (STYLE_RULES_MUSE, PERCH_RULE_MUSE, TEXT_RULE_MUSE) if _MUSE else \
+        (STYLE_RULES_ZTURBO, PERCH_RULE_ZTURBO, TEXT_RULE_ZTURBO)
     fix_block = ("\nFIX THESE PROBLEMS FROM YOUR PREVIOUS ANSWER:\n" + "\n".join(f"- {f}" for f in feedback[:15]) + "\n") if feedback else ""
     return f"""You are the creative director and SEO expert of "Feathered Gossip", a Redbubble sticker and t-shirt shop with funny birds. Today is {today.strftime('%B %d, %Y')}.
 
@@ -1167,20 +1218,14 @@ ALREADY USED, never repeat or paraphrase these titles:
 ALREADY USED phrases (never reuse or closely imitate): {texts_block}
 BANNED WORDS in the "text" field (these jokes were just used; pick completely different ideas): {", ".join(banned_words) or "(none)"}
 {fix_block}
-DESIGN RULES (brand style): ONE cute, chubby, round cartoon bird of the given species with the REAL colors and markings
-listed for it (birdwatchers notice every mistake), flat vector look, thick dark navy outline around everything, flat solid
-colors, no gradients, no texture. For idiom and birder concepts the text sits in a ribbon banner with a thick dark outline at
-the bottom. For character concepts the text (if any) is in a white speech bubble with a thick dark outline next to the bird's
-head. Few details, simple props, no thin lines. Text 2-5 short words (long words get misspelled), big and readable
-at thumbnail size (3-4 cm). The bird has a clear facial expression or action.
+{style_rules}
 ANATOMY (very important): a real bird has exactly TWO WINGS and TWO LEGS and NO ARMS, NO HANDS, NO FINGERS. The bird NEVER
 holds, clutches, grips or carries anything, never has crossed arms, hands on hips or a thumbs up. Props are placed like this:
 binoculars or a camera HANG on a strap around its neck, a hat or beanie sits on its head, a small light thing (twig, tiny
 note) can be in its beak, a mug, book, phone or alarm clock stands NEXT TO the bird or the bird stands ON it. Wings may only
 be folded, spread or raised. The attitude comes from the face, posture and the prop, never from human gestures.
 EXACTLY ONE BIRD and NO PEOPLE in every scene: an idiom about a group (pecking order, birds of a feather, flock) is shown with
-the one bird and props, and a joke about a birder is shown with the bird itself acting as the birder. The bird stands on the
-banner, on a short branch or on a prop, never on bare ground, and nothing is drawn under it (no shadow, no puddle).
+the one bird and props, and a joke about a birder is shown with the bird itself acting as the birder. {perch_rule}
 FORBIDDEN: brands, apps and organizations (eBird, Merlin, Audubon, RSPB...), sports teams (never plural team-like bird names such
 as cardinals, blue jays, orioles, ravens, eagles, falcons, hawks, penguins, pelicans - always singular), characters from
 movies/cartoons/games (Tweety, Woody Woodpecker, Road Runner, Duolingo owl, Angry Birds...), song lyrics, celebrity names,
@@ -1193,9 +1238,7 @@ FIELDS FOR EVERY CONCEPT
 - slot: copy the slot id exactly. type: copy the type.
 - animal: copy the given bird species exactly.
 - concept: one sentence: what is seen and why it is funny.
-- text: the exact phrase on the design, ENGLISH, 2-5 SHORT common words, max 26 characters, no word longer than 9 letters
-  (the image generator misspells long words: say "bins" not "binoculars"), only letters, numbers, spaces, apostrophes, ! and ?.
-  REQUIRED for idiom and birder. For character: "" (no text) or 1-5 words the bird says.
+{text_rule}
 - visual_scene: max 35 words, English: exactly what is drawn: the bird (with its real markings), the LITERAL depiction of the
   phrase, pose, facial expression, props and their colors (state every color) and WHERE each prop is (around the neck, on the
   head, next to the bird, under its feet). Never the words holding, clutching, gripping, hands or arms. No background, no
@@ -1512,18 +1555,21 @@ def clean_concept(raw, slot, ctx):
     concept = re.sub(r"\s+", " ", str(raw.get("concept", ""))).strip()
     text = clean_banner_text(raw.get("text", ""))
     words = text.split()
+    # Muse Image 2 piše tekst mnogo bolje od Z-Image Turbo, pa su granice šire (manje odbijenih koncepata)
+    max_words, max_chars, max_word, char_words = (7, 34, 11, 6) if _MUSE else (5, 26, 9, 5)
     if ctype in ("idiom", "birder"):
-        if not (2 <= len(words) <= 5) or not (5 <= len(text) <= 26):
-            issues.append(f"text '{text}' mora imati 2-5 reči i najviše 26 karaktera (duge fraze generator piše sa greškom)")
-    long_words = [w for w in re.findall(r"[A-Za-z']+", text) if len(w.replace("'", "")) > 9]
+        if not (2 <= len(words) <= max_words) or not (5 <= len(text) <= max_chars):
+            issues.append(f"text '{text}' mora imati 2-{max_words} reči i najviše {max_chars} karaktera "
+                          f"(duge fraze generator piše sa greškom)")
+    long_words = [w for w in re.findall(r"[A-Za-z']+", text) if len(w.replace("'", "")) > max_word]
     if long_words:
-        issues.append(f"text '{text}' ima predugu reč {long_words[0]} (najviše 9 slova; generator je piše pogrešno, npr. "
-                      f"BINOCLARS) - koristi kraće reči (bins umesto binoculars)")
+        issues.append(f"text '{text}' ima predugu reč {long_words[0]} (najviše {max_word} slova; generator je piše "
+                      f"pogrešno) - koristi kraće reči")
     if ctype == "idiom" and text and not (set(tokens(text)) & (IDIOM_WORDS | set(tokens(animal)))):
         issues.append(f"text '{text}' nije idiom o pticama: mora sadržati pravi idiom (night owl, early bird, winging it, "
                       f"ruffled feathers, empty nest, pecking order...) ili igru reči sa imenom vrste")
-    elif ctype == "character" and text and (not (1 <= len(words) <= 5) or len(text) > 26):
-        issues.append(f"text '{text}' za character mora biti prazan ili 1-5 reči (najviše 26 karaktera)")
+    elif ctype == "character" and text and (not (1 <= len(words) <= char_words) or len(text) > max_chars):
+        issues.append(f"text '{text}' za character mora biti prazan ili 1-{char_words} reči (najviše {max_chars} karaktera)")
     if text and canon(text) in ctx["texts"]:
         issues.append(f"text '{text}' je već korišćen")
     elif text:
@@ -1531,7 +1577,10 @@ def clean_concept(raw, slot, ctx):
         if same_idea:
             issues.append(f"text '{text}' je ista ideja kao već korišćena fraza '{same_idea}': smisli potpuno drugu šalu")
 
-    style = "lenta" if ctype in ("idiom", "birder") else ("oblačić" if text else "bez teksta")
+    if _MUSE:
+        style = "tekst u luku" if text else "bez teksta"
+    else:
+        style = "lenta" if ctype in ("idiom", "birder") else ("oblačić" if text else "bez teksta")
 
     scene = re.sub(r"\s+", " ", str(raw.get("visual_scene", ""))).strip().rstrip(".")
     if len(scene) < 25:
@@ -1779,6 +1828,8 @@ def check_design_text(img_bytes, expected, bird=None):
                   '"extra_objects": true/false (true ONLY if there is a clearly visible flat oval shadow, puddle, grass or ground '
                   'patch or blob under the feet that is not a branch, banner or prop, a big circle or shape behind the bird, more than '
                   'one bird, or any person), '
+                  '"wings": <how many wings the bird has, count carefully: a raised wing that looks like a hand counts as a '
+                  'wing>, "legs": <how many legs the bird has>, '
                   '"defect": "<short description or empty>"}')
         txt = gemini(prompt, json_mode=True, image=(img_bytes, mime),
                      validator=lambda t: isinstance(extract_json(t), dict), label="provera slike")
@@ -1792,6 +1843,12 @@ def check_design_text(img_bytes, expected, bird=None):
             return False, f"šare ne odgovaraju vrsti {bird}: {data.get('defect', '')}".strip()
         if bird and data.get("extra_objects") is True:
             return False, f"senka/pozadinski oblik/više ptica: {data.get('defect', '')}".strip()
+        try:
+            wings, legs = int(data.get("wings") or 0), int(data.get("legs") or 0)
+        except (TypeError, ValueError):
+            wings, legs = 0, 0
+        if bird and (wings > 2 or legs > 2):
+            return False, f"ptica ima {wings} krila i {legs} noge (sme najviše 2 i 2)"
         if not ok or data.get("major_defect") is True:
             return False, f"očekivano '{expected or '(bez teksta)'}', pročitano '{data.get('text', '')}' {data.get('defect', '')}".strip()
         return True, ""
@@ -2103,6 +2160,374 @@ def make_design_image(design, out_path):
 
 
 # ---------------------------------------------------------------------------
+# 4b) SLIKE: MUSE IMAGE 2 - svi dizajni jedne ptice na JEDNOJ slici (2x2)
+#     slika (Magnific ili Fal) -> sečenje po ćelijama -> Gemini provera (tekst, šare, krila/noge)
+#     -> AI uvećanje (Recraft / SeedVR2) -> skidanje pozadine po boji -> 8000 px
+# ---------------------------------------------------------------------------
+CHROMA_HEX = {"magenta": "#FF00FF", "blue": "#0044FF", "green": "#00B140"}
+CHROMA_NAME = {"magenta": "hot magenta", "blue": "bright blue", "green": "chroma-key green"}
+CHROMA_AVOID = {"magenta": "pink, magenta or purple", "blue": "blue, cyan or teal", "green": "green"}
+CHROMA_RGB = {"magenta": (255, 0, 255), "blue": (0, 68, 255), "green": (0, 177, 64)}
+# broj dizajna -> (kolone, redovi, širina, visina, pozicije). Muse Image 2 ide najviše do ~4,6 MP (2144x2144).
+SHEET_LAYOUTS = {
+    4: (2, 2, 2144, 2144, ["Top left", "Top right", "Bottom left", "Bottom right"]),
+    3: (2, 2, 2144, 2144, ["Top left", "Top right", "Bottom left"]),
+    2: (2, 1, 3024, 1520, ["Left half", "Right half"]),
+    1: (1, 1, 2144, 2144, ["Center"]),
+}
+_COUNT_WORDS = {1: "ONE", 2: "TWO", 3: "THREE", 4: "FOUR"}
+IMAGE_LOG = {"magnific": 0, "fal": 0, "magnific_off": None, "upscaled": 0, "upscale_failed": 0}
+
+
+def build_sheet_prompt(designs, bird):
+    """Prompt za jednu sliku sa 1-4 dizajna iste ptice (format koji je prošao probe: tačan tekst, dva krila)."""
+    cid = chroma_for(bird)[0]
+    cols, rows, w, h, positions = SHEET_LAYOUTS[len(designs)]
+    bg = (f"a plain flat solid {CHROMA_NAME[cid]} background ({CHROMA_HEX[cid]}), the same color everywhere, "
+          f"no gradient, no texture")
+    n = len(designs)
+    if n == 1:
+        layout = f"ONE funny cartoon illustration of a {bird}, centered with wide empty space around it, on {bg}."
+    else:
+        grid, cell = ("2x2 grid", "quarter") if rows == 2 else ("row, side by side", "half")
+        layout = (f"One image with {_COUNT_WORDS[n]} separate funny cartoon illustrations of a {bird}, arranged in a {grid} "
+                  f"on {bg}. Each illustration sits fully inside its own {cell} of the image, with wide empty space between "
+                  f"them. Nothing crosses the middle lines and the illustrations never touch.")
+        if n == 3:
+            layout += " The bottom right quarter stays completely empty: only the background color."
+    bird_line = (f"The {bird} in every illustration: chubby and expressive, with the accurate colors and markings of the "
+                 f"real species: {bird_info(bird)['marks']}. Strict anatomy: exactly two wings and two legs, drawn still, with "
+                 f"no motion lines and no motion blur. It never holds anything with its wings or feet. No arms, no hands. "
+                 f"Nothing in the illustrations is {CHROMA_AVOID[cid]}.")
+    parts = []
+    for pos, d in zip(positions, designs):
+        scene = sanitize_anatomy(d["visual_scene"]).rstrip(". ")
+        if d["text"]:
+            where = "below it" if d["type"] == "character" else "arched above it"
+            parts.append(f'{pos}: {scene}. Text {where}: "{d["text"]}".')
+        else:
+            parts.append(f"{pos}: {scene}. No text in this illustration.")
+    text_rule = ("Text: bold hand-lettered black uppercase letters, each letter with its own medium white stroke that "
+                 "closely follows the shape of the letter. No white shape, box or banner behind the text. Spell every word "
+                 "exactly as written. No other words anywhere in the image.")
+    style = ("Style: cute, chubby, very expressive characters, dark outlines, rich detail, soft cel shading, clean "
+             "illustration look. Each illustration forms one compact shape with its text close to it. The only white "
+             "outline in the image is the stroke on the letters: no white border or sticker outline around the "
+             "illustrations, no frame, no ground, no shadow under the characters, no background scenery.")
+    prompt = "\n\n".join([layout, bird_line, "\n".join(parts), text_rule, style])
+    return prompt, (cols, rows, w, h)
+
+
+class MagnificUnavailable(Exception):
+    pass
+
+
+def _magnific_urls(data):
+    out = []
+    for g in (data.get("generated") or []) if isinstance(data, dict) else []:
+        if isinstance(g, str):
+            out.append(g)
+        elif isinstance(g, dict):
+            out.append(g.get("url") or g.get("image_url") or g.get("image") or "")
+    return [u for u in out if isinstance(u, str) and u.startswith("http")]
+
+
+def magnific_generate(prompt, w, h):
+    """Muse Image 2 preko Magnific API-ja (tvoji krediti). Magnific ga u dokumentaciji još ne navodi, pa se proba
+    opšti poziv sa imenom modela; sve što nije jasan zadatak sa slikom znači 'ne radi' -> prelazak na Fal."""
+    base = "https://api.magnific.com/v1/ai/text-to-image"
+    headers = {"x-magnific-api-key": MAGNIFIC_API_KEY, "Content-Type": "application/json"}
+    body = {"model": MAGNIFIC_MODEL, "prompt": prompt, "resolution": "2k",
+            "aspect_ratio": "square_1_1" if w == h else "horizontal_2_1"}
+    try:
+        r = requests.post(base, headers=headers, json=body, timeout=120)
+    except requests.exceptions.RequestException as e:
+        raise MagnificUnavailable(f"veza: {redact(e)[:150]}")
+    if r.status_code != 200:
+        raise MagnificUnavailable(f"HTTP {r.status_code}: {redact(r.text)[:220]}")
+    try:
+        js = r.json()
+    except ValueError:
+        raise MagnificUnavailable(f"odgovor nije JSON: {redact(r.text)[:150]}")
+    data = js.get("data", js) if isinstance(js, dict) else js
+    if isinstance(data, list) or not isinstance(data, dict):
+        raise MagnificUnavailable("Magnific je vratio staru 'Classic' sliku: model muse-image-2 nije prihvaćen")
+    task = data.get("task_id") or data.get("id")
+    deadline = time.time() + 300
+    while True:
+        urls = _magnific_urls(data)
+        status = str(data.get("status", "")).upper()
+        if urls and status in ("", "COMPLETED", "SUCCESS", "DONE"):
+            return http_request("GET", urls[0]).content
+        if status in ("FAILED", "ERROR", "CANCELLED", "CANCELED"):
+            raise MagnificUnavailable(f"zadatak nije uspeo: {redact(str(data))[:200]}")
+        if not task:
+            raise MagnificUnavailable(f"neočekivan odgovor: {redact(str(js))[:200]}")
+        if time.time() > deadline:
+            raise MagnificUnavailable("slika nije gotova ni posle 5 minuta")
+        time.sleep(5)
+        try:
+            g = requests.get(f"{base}/{task}", headers=headers, timeout=60)
+        except requests.exceptions.RequestException as e:
+            raise MagnificUnavailable(f"provera zadatka: {redact(e)[:150]}")
+        if g.status_code != 200:
+            raise MagnificUnavailable(f"provera zadatka HTTP {g.status_code}: {redact(g.text)[:200]}")
+        js = g.json()
+        data = js.get("data", js) if isinstance(js, dict) else {}
+
+
+def fal_muse_generate(prompt, w, h):
+    r = http_request("POST", f"https://fal.run/{FAL_MUSE_ENDPOINT}", headers=fal_headers(), timeout=300, retries=2,
+                     json={"prompt": prompt, "image_size": {"width": w, "height": h}, "output_format": "png",
+                           "num_images": 1})
+    return http_request("GET", r.json()["images"][0]["url"]).content
+
+
+def generate_sheet(prompt, w, h):
+    """Vraća (bajtovi_slike, 'Magnific'|'Fal'). Magnific se proba dok prvi put ne odbije, posle toga samo Fal."""
+    if USE_MAGNIFIC and MAGNIFIC_API_KEY and not IMAGE_LOG["magnific_off"]:
+        try:
+            content = magnific_generate(prompt, w, h)
+            IMAGE_LOG["magnific"] += 1
+            return content, "Magnific"
+        except MagnificUnavailable as e:
+            IMAGE_LOG["magnific_off"] = str(e)[:200]
+            print(f"  ⚠ Magnific ne daje {MAGNIFIC_MODEL} ({IMAGE_LOG['magnific_off']}) -> slike idu preko Fal-a")
+    content = fal_muse_generate(prompt, w, h)
+    IMAGE_LOG["fal"] += 1
+    return content, "Fal"
+
+
+def _components(mask):
+    """Povezani delovi bele maske (mali numpy niz): lista (x0, y0, x1, y1, broj_piksela, cx, cy, oznaka) + mapa oznaka."""
+    h, w = mask.shape
+    flat = mask.ravel()
+    labels = np.zeros(h * w, dtype=np.int32)
+    comps, current = [], 0
+    for start in np.flatnonzero(flat):
+        if labels[start]:
+            continue
+        current += 1
+        labels[start] = current
+        stack, xs, ys = [start], [], []
+        while stack:
+            i = stack.pop()
+            y, x = divmod(i, w)
+            xs.append(x)
+            ys.append(y)
+            for j, ok in ((i - 1, x > 0), (i + 1, x < w - 1), (i - w, y > 0), (i + w, y < h - 1)):
+                if ok and flat[j] and not labels[j]:
+                    labels[j] = current
+                    stack.append(j)
+        comps.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1, len(xs), sum(xs) / len(xs), sum(ys) / len(ys), current))
+    return comps, labels.reshape(h, w)
+
+
+def split_sheet(sheet, cols, rows, count):
+    """Seče sliku na dizajne po ćelijama mreže (svaki deo crteža ide ćeliji u kojoj mu je centar). Delovi susednog
+    dizajna koji upadnu u isečak boje se u boju pozadine. Vraća listu [(RGB isečak | None, napomena)] po poziciji."""
+    rgb = sheet.convert("RGB")
+    W, H = rgb.size
+    alpha, _ = chroma_alpha(rgb)
+    scale = max(1, max(W, H) // 512)
+    small = alpha.resize((W // scale, H // scale), Image.Resampling.BOX).point(lambda p: 255 if p > 60 else 0)
+    # blago "podebljanje" spaja slova u reči i tekst sa crtežom (razmak između dizajna je mnogo veći)
+    mask = np.asarray(small.filter(ImageFilter.MaxFilter(7))) > 0
+    comps, labels = _components(mask)
+    min_px = 0.0006 * mask.size                                  # sitne mrlje se ne računaju
+    cell_w, cell_h = mask.shape[1] / cols, mask.shape[0] / rows
+    owner = {}
+    boxes = {k: None for k in range(count)}
+    for x0, y0, x1, y1, n, cx, cy, lab in comps:
+        if n < min_px:
+            continue
+        k = min(rows - 1, int(cy // cell_h)) * cols + min(cols - 1, int(cx // cell_w))
+        if k >= count:                                           # npr. prazna četvrtina kod 3 dizajna
+            continue
+        owner[lab] = k
+        b = boxes[k]
+        boxes[k] = (x0, y0, x1, y1) if b is None else (min(b[0], x0), min(b[1], y0), max(b[2], x1), max(b[3], y1))
+    bg = tuple(int(v) for v in np.median(np.concatenate([np.asarray(rgb)[0], np.asarray(rgb)[-1]]), axis=0))
+    out = []
+    for k in range(count):
+        b = boxes[k]
+        if b is None:
+            out.append((None, "dizajn nije nacrtan na svom mestu"))
+            continue
+        clash = [j for j, o in boxes.items() if j != k and o is not None
+                 and min(b[2], o[2]) - max(b[0], o[0]) > 2 and min(b[3], o[3]) - max(b[1], o[1]) > 2]
+        if clash:
+            out.append((None, "dizajn se preklapa sa susednim"))
+            continue
+        pad = 4
+        x0, y0 = max(0, (b[0] - pad) * scale), max(0, (b[1] - pad) * scale)
+        x1, y1 = min(W, (b[2] + pad) * scale), min(H, (b[3] + pad) * scale)
+        crop = rgb.crop((x0, y0, x1, y1))
+        # tuđi delovi u isečku -> boja pozadine
+        ys = np.clip(np.arange(y0, y1) // scale, 0, labels.shape[0] - 1)
+        xs = np.clip(np.arange(x0, x1) // scale, 0, labels.shape[1] - 1)
+        sub = labels[np.ix_(ys, xs)]
+        others = [lab for lab, o in owner.items() if o != k]
+        foreign = np.isin(sub, others) if others else np.zeros(sub.shape, dtype=bool)
+        if foreign.any():
+            arr = np.asarray(crop).copy()
+            arr[foreign] = bg
+            crop = Image.fromarray(arr)
+        framed = Image.new("RGB", (crop.width + 48, crop.height + 48), bg)   # okvir u boji pozadine za skidanje po boji
+        framed.paste(crop, (24, 24))
+        out.append((framed, ""))
+    return out
+
+
+def fal_upload(data, content_type="image/png"):
+    """Fajl za Fal model: CDN preko fal_client (preporuka Fal-a); bez njega data URI."""
+    try:
+        import fal_client
+        return fal_client.upload(data, content_type)
+    except Exception as e:
+        if "No module" not in str(e):
+            print(f"    (fal upload: {redact(e)[:100]}; šaljem kao data URI)")
+        import base64
+        return f"data:{content_type};base64," + base64.b64encode(data).decode()
+
+
+def upscale_image(img):
+    """AI uvećanje 4x na Fal-u (dizajn je još na jednobojnoj pozadini). Greška = vraća None, pa ide obično uvećanje."""
+    if UPSCALER in ("none", "off", "0", ""):
+        return None
+    buf = BytesIO()
+    img.save(buf, "PNG")
+    try:
+        url = fal_upload(buf.getvalue())
+        if UPSCALER == "seedvr":
+            r = http_request("POST", "https://fal.run/fal-ai/seedvr/upscale/image", headers=fal_headers(), timeout=300,
+                             retries=2, json={"image_url": url, "upscale_mode": "factor", "upscale_factor": 4,
+                                              "output_format": "png"})
+        else:
+            r = http_request("POST", "https://fal.run/fal-ai/recraft/upscale/crisp", headers=fal_headers(), timeout=300,
+                             retries=2, json={"image_url": url})
+        big = Image.open(BytesIO(http_request("GET", r.json()["image"]["url"]).content)).convert("RGB")
+        if big.width < img.width * 1.5:
+            raise RuntimeError(f"uvećana slika je premala ({big.size})")
+        IMAGE_LOG["upscaled"] += 1
+        return big
+    except Exception as e:
+        IMAGE_LOG["upscale_failed"] += 1
+        print(f"    (AI uvećanje nije uspelo: {redact(e)[:150]}; uvećavam obično)")
+        return None
+
+
+def cut_out(rgb_img):
+    """Skidanje jednobojne pozadine (senke u boji pozadine, džepovi unutar slova) + uklanjanje odsjaja + sitne mrlje."""
+    alpha, _ = chroma_alpha(rgb_img)
+    out = rgb_img.convert("RGBA")
+    out.putalpha(alpha)
+    band = max(4, round(max(rgb_img.size) / 500))
+    out = despill(out, chroma_kind(rgb_img), band=band)
+    out, pieces = split_pieces(out)
+    return out, pieces
+
+
+def check_cutout(cut, design):
+    if not VERIFY_IMAGE_TEXT:
+        return True, ""
+    preview = Image.new("RGB", cut.size, (175, 175, 175))
+    preview.paste(cut, (0, 0), cut)
+    preview.thumbnail((1400, 1400))
+    buf = BytesIO()
+    preview.save(buf, "PNG")
+    return check_design_text(buf.getvalue(), design["text"], design["animal"])
+
+
+def finish_design(crop, design, out_path):
+    """Isečak sa slike -> provera -> AI uvećanje -> skidanje pozadine -> platno TARGET_SIZE. Vraća (ok, napomena)."""
+    cut, _ = cut_out(crop)
+    ok, note = check_cutout(cut, design)
+    if not ok and not KEEP_FLAGGED:
+        return False, note
+    big = upscale_image(crop)                       # tek posle provere: loš dizajn se ne plaća
+    if big is not None:
+        cut, _ = cut_out(big)
+    if STICKER_BORDER:
+        cut = add_sticker_border(cut)
+    canvas = to_canvas(cut, TARGET_SIZE, edge_rgb=(255, 255, 255) if STICKER_BORDER else (0, 0, 0))
+    canvas.save(out_path, "PNG", compress_level=6)
+    del canvas, cut, big
+    return True, note
+
+
+def image_summary():
+    """Red za Telegram: odakle su slike i koliko su otprilike koštale."""
+    parts = []
+    if IMAGE_LOG["magnific"]:
+        parts.append(f"{IMAGE_LOG['magnific']} slika preko Magnific-a ({MAGNIFIC_MODEL})")
+    if IMAGE_LOG["fal"]:
+        parts.append(f"{IMAGE_LOG['fal']} slika preko Fal-a (Muse Image 2, ~${IMAGE_LOG['fal'] * 0.01:.2f})")
+    line = "🖼 " + ", ".join(parts) if parts else "🖼 nijedna slika"
+    if IMAGE_LOG["upscaled"]:
+        per = 0.013 if UPSCALER == "seedvr" else 0.004
+        line += f"; AI uvećanje ({UPSCALER}) {IMAGE_LOG['upscaled']}x ~${IMAGE_LOG['upscaled'] * per:.2f}"
+    if IMAGE_LOG["upscale_failed"]:
+        line += f"; {IMAGE_LOG['upscale_failed']}x obično uvećanje (AI nije uspelo)"
+    if IMAGE_LOG["magnific_off"] and USE_MAGNIFIC and MAGNIFIC_API_KEY:
+        line += f"\n⚠ Magnific nije prihvatio {MAGNIFIC_MODEL}: {IMAGE_LOG['magnific_off'][:160]}"
+    return line + "\n"
+
+
+def make_bird_designs(designs, folder_path, taken):
+    """Svi dizajni jedne ptice na jednoj slici. Drugi pokušaj (SHEET_ATTEMPTS) pravi novu sliku SAMO sa dizajnima koji
+    nisu prošli proveru. Vraća listu gotovih stavki (kao stari tok) i listu napomena za Telegram."""
+    bird = designs[0]["animal"]
+    pending = list(designs)
+    made, notes, paid = [], [], False
+    for attempt in range(1, SHEET_ATTEMPTS + 1):
+        if not pending:
+            break
+        prompt, (cols, rows, w, h) = build_sheet_prompt(pending, bird)
+        t0 = time.time()
+        try:
+            content, provider = generate_sheet(prompt, w, h)
+            sheet = Image.open(BytesIO(content)).convert("RGB")
+        except Exception as e:
+            print(f"  ✗ Slika sa {len(pending)} dizajna nije napravljena (pokušaj {attempt}): {redact(e)[:200]}")
+            continue
+        paid = True
+        print(f"  🖼 Slika {sheet.width}x{sheet.height} sa {len(pending)} dizajna ({provider}, {time.time() - t0:.0f} s)")
+        parts = split_sheet(sheet, cols, rows, len(pending))
+        failed = []
+        for d, (crop, note) in zip(pending, parts):
+            label = f"[{CONCEPT_TYPES[d['type']][0]}] {d['title']}"
+            if crop is None:
+                print(f"    ✗ {label}: {note}")
+                failed.append((d, note))
+                continue
+            file_name = unique_name(folder_path, safe_name(d["title"].split(" - ")[0]), ".png", taken)
+            path = os.path.join(folder_path, file_name)
+            try:
+                ok, note = finish_design(crop, d, path)
+            except Exception as e:
+                ok, note = False, f"obrada nije uspela: {redact(e)[:150]}"
+            if not ok:
+                taken.discard(file_name.lower())          # ime se oslobađa za novi pokušaj (bez " 2" u imenu)
+                if os.path.exists(path):
+                    os.remove(path)
+                print(f"    ✗ {label}: {note}")
+                failed.append((d, note))
+                continue
+            print(f"    ✓ {label}  ({crop.width}x{crop.height} px isečak)" + (f"  ⚠ {note}" if note else ""))
+            made.append(dict(d, folder=os.path.basename(folder_path), file_name=file_name, file_path=path,
+                             needs_review=bool(note), review_note=note))
+        pending = [d for d, _ in failed]
+        if pending and attempt < SHEET_ATTEMPTS:
+            print(f"  ⟳ {len(pending)} dizajn(a) nije prošlo proveru -> nova slika samo sa njima")
+        elif pending:
+            notes += [f"'{d['text'] or d['title']}' odbačen ({n})" for d, n in failed]
+    index = {d["title"]: i for i, d in enumerate(designs)}
+    made.sort(key=lambda m: index.get(m["title"], 99))
+    return made, notes, paid
+
+
+# ---------------------------------------------------------------------------
 # 5) IZLAZ: LISTING FAJLOVI
 # ---------------------------------------------------------------------------
 def format_design_block(index, it):
@@ -2273,26 +2698,37 @@ def main():
             for j, d in enumerate(designs, 1):
                 print(f"  -> Dizajn {j}/{len(designs)} [{CONCEPT_TYPES[d['type']][0]}] {d['title']}  |  "
                       f"tekst: {d['text'] or '(bez teksta)'}  |  {d['style']}")
-                file_name = unique_name(folder_path, safe_name(d["title"].split(" - ")[0]), ".png", taken)
-                item = dict(d, folder=folder, file_name=file_name, file_path=os.path.join(folder_path, file_name),
-                            needs_review=False, review_note="")
-                if METADATA_ONLY:
-                    item["file_name"] = "(slika nije generisana: METADATA_ONLY)"
-                else:
+            if METADATA_ONLY:
+                made = [dict(d, folder=folder, file_name="(slika nije generisana: METADATA_ONLY)", file_path="",
+                             needs_review=False, review_note="") for d in designs]
+            elif _MUSE:
+                made, notes, paid = make_bird_designs(designs, folder_path, taken)
+                failures += [f"{animal}: {n}" for n in notes]
+                if not made and paid:
+                    # slika je plaćena, a nijedan dizajn nije prošao: ptica se ne menja rezervnom (bez novog troška)
+                    print(f"  ⚠ {animal}: nijedan dizajn sa slike nije prošao proveru; ne pravim novu sliku")
+                    failures.append(f"{animal}: nijedan dizajn nije prošao proveru (nova slika se ne pravi)")
+                    done += 1
+                    continue
+            else:
+                for d in designs:
+                    file_name = unique_name(folder_path, safe_name(d["title"].split(" - ")[0]), ".png", taken)
+                    item = dict(d, folder=folder, file_name=file_name, file_path=os.path.join(folder_path, file_name),
+                                needs_review=False, review_note="")
                     try:
                         item.update(make_design_image(d, item["file_path"]))
                     except Exception as e:
                         print(f"  ✗ Dizajn preskočen: {redact(e)[:150]}")
                         continue
                     time.sleep(2)
-                made.append(item)
+                    made.append(item)
 
-            if len(made) < MIN_DESIGNS_PER_ANIMAL:
+            if not made or (len(made) < MIN_DESIGNS_PER_ANIMAL and not _MUSE):   # Muse: šalje se i jedan jedini dizajn
                 raise RuntimeError(f"uspelo samo {len(made)} slika")
             results.extend(made)
             done += 1
             print(f"  ⏱ {animal}: {len(made)} dizajna za {(time.time() - t_bird) / 60:.1f} min")
-            if len(made) < len(designs):
+            if len(made) < len(designs) and not _MUSE:
                 failures.append(f"{animal}: {len(designs) - len(made)} slika nije uspelo (Fal greška)")
             if not METADATA_ONLY:        # METADATA_ONLY je suvi test: životinje se ne troše
                 used.append(animal)
@@ -2319,6 +2755,7 @@ def main():
                f"({counts['idiom']} idiom, {counts['birder']} birder, {counts['character']} karakter), "
                f"{len(txt_paths)} ptica ({', '.join(txt_paths)}).\n"
                + (f"⚠ {len(review)} slika za ručnu proveru (u *_podaci.txt piše !!! PROVERI SLIKU).\n" if review else "")
+               + (image_summary() if _MUSE and not METADATA_ONLY else "")
                + ("ℹ " + "; ".join(failures) + "\n" if failures else "")
                + "U folderu svake ptice je <ptica>_podaci.txt sa naslovom, opisom i tagovima za svaki dizajn.")
     print("\n" + summary)
