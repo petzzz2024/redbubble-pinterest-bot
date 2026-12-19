@@ -23,6 +23,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
+        pip install fal-client
 
     - name: Run python generate_designs.py
       run: python generate_designs.py
@@ -31,6 +32,12 @@ jobs:
         FAL_KEY: ${{ secrets.FAL_KEY }}
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        MAGNIFIC_API_KEY: ${{ secrets.MAGNIFIC_API_KEY }}
+        # Muse Image 2: 6 ptica x 4 dizajna, svaka ptica na jednoj slici. Promene (skini # ispred reda):
+        # BIRDS_PER_RUN: 6
+        # UPSCALER: seedvr          # oštrije AI uvećanje (~1,3 centa po dizajnu umesto 0,4)
+        # USE_MAGNIFIC: 0           # preskoči Magnific, odmah Fal
+        # IMAGE_ENGINE: zturbo      # vrati stari bot (Z-Image Turbo, tekst u lenti)
         # Za jeftin test bez slika (samo naslovi, tagovi, opisi u logu) skini # ispod:
         # METADATA_ONLY: 1
 
