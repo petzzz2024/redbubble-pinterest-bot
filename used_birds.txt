@@ -12,15 +12,19 @@ cockatiel
 collared dove
 common kestrel
 common loon
+crested tit
 dunnock
+eastern screech owl
 emperor penguin
 eurasian eagle-owl
+eurasian siskin
 european bee-eater
 european goldfinch
 european greenfinch
 european robin
 evening grosbeak
 firecrest
+galah
 gentoo penguin
 gray catbird
 great egret
@@ -36,12 +40,14 @@ little owl
 mute swan
 northern cardinal
 northern flicker
+northern lapwing
 osprey
 ostrich
 oystercatcher
 peacock
 red kite
 red-bellied woodpecker
+red-breasted nuthatch
 red-tailed hawk
 rock pigeon
 sandhill crane
