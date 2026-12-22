@@ -4,6 +4,7 @@ baltimore oriole
 barred owl
 belted kingfisher
 bohemian waxwing
+brown kiwi
 budgerigar
 burrowing owl
 canada goose
@@ -12,11 +13,14 @@ cockatiel
 collared dove
 common kestrel
 common loon
+common starling
 crested tit
 dunnock
 eastern screech owl
 emperor penguin
 eurasian eagle-owl
+eurasian hoopoe
+eurasian nuthatch
 eurasian siskin
 european bee-eater
 european goldfinch
@@ -36,6 +40,7 @@ house finch
 house sparrow
 indigo bunting
 killdeer
+laughing kookaburra
 little owl
 mute swan
 northern cardinal
@@ -50,6 +55,7 @@ red-bellied woodpecker
 red-breasted nuthatch
 red-tailed hawk
 rock pigeon
+rose-breasted grosbeak
 sandhill crane
 scarlet macaw
 scarlet tanager
