@@ -1875,7 +1875,7 @@ def check_design_text(img_bytes, expected, bird=None):
         return True, ""
     except Exception as e:
         print(f"    (provera teksta preskočena: {redact(e)[:100]})")
-        return True, ""
+        return True, "Gemini provera nije uspela, pogledaj tekst i pticu"
 
 
 def chroma_alpha(rgb_img):
@@ -1949,6 +1949,11 @@ def chroma_alpha(rgb_img):
     return Image.fromarray(alpha.astype(np.uint8), "L"), spread < 60
 
 
+def is_magenta(r, g, b):
+    """Magenta pozadina, uključujući jarko roze (247,0,146) koju je stari prag b > 150 propuštao. Crvena nije magenta."""
+    return r > 150 and g < 110 and b > 110 and b > 0.5 * r
+
+
 def chroma_family(a, bg, margin=50):
     """Pikseli iste NIJANSE kao pozadina, bilo koje svetline (tamno/svetlo roze na magenti, tamnoplavo na plavoj...).
     margin: koliko jače mora biti boja pozadine od ostalih kanala (manje = hvata i blede, isprane nijanse)."""
@@ -1956,7 +1961,7 @@ def chroma_family(a, bg, margin=50):
     # (Bez ovoga je flood ulazio kroz senku u beo stomak junca i brisao ga.)
     R, G, B = a[..., 0], a[..., 1], a[..., 2]
     br, bgr, bb = (float(v) for v in bg)
-    if br > 150 and bb > 150 and bgr < 110:                      # magenta
+    if is_magenta(br, bgr, bb):                                  # magenta i jarko roze (247,0,146)
         # R i B moraju biti slični (prava magenta/ljubičasta senka). Crvena (217,15,67) nije senka, i ranije je to
         # jelo vrh krune kardinala.
         balanced = np.minimum(R, B) > (0.55 if margin >= 40 else 0.45) * np.maximum(R, B)
@@ -2024,12 +2029,20 @@ def despill(rgba, kind, band=4):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 
+def border_color(img):
+    """Boja pozadine: medijana piksela uz ivicu slike."""
+    a = np.asarray(img.convert("RGB")).astype(np.int32)
+    b = max(2, min(a.shape[:2]) // 100)
+    return np.median(np.concatenate([a[:b].reshape(-1, 3), a[-b:].reshape(-1, 3), a[:, :b].reshape(-1, 3),
+                                     a[:, -b:].reshape(-1, 3)]), axis=0)
+
+
 def chroma_kind(original):
     a = np.asarray(original.convert("RGB")).astype(np.int32)
     b = max(2, min(a.shape[:2]) // 100)
     border = np.concatenate([a[:b].reshape(-1, 3), a[-b:].reshape(-1, 3), a[:, :b].reshape(-1, 3), a[:, -b:].reshape(-1, 3)])
     r, g, bl = np.median(border, axis=0)
-    if r > 150 and bl > 150 and g < 110:
+    if is_magenta(r, g, bl):
         return "magenta"
     if bl > 150 and r < 110 and g < 160:
         return "blue"
@@ -2038,11 +2051,57 @@ def chroma_kind(original):
     return None
 
 
+def inner_panel(rgb_img, alpha):
+    """Pun obojen pravougaonik iza dizajna: okvir (l, t, r, b) malo unutar njegovih ivica, ili None ako ga nema."""
+    w, h = rgb_img.size
+    al = np.asarray(alpha) > 128
+    cols, rows = np.where(al.mean(0) > 0.5)[0], np.where(al.mean(1) > 0.4)[0]
+    if not len(cols) or not len(rows):
+        return None
+    m = max(4, min(w, h) // 80)                                  # malo unutra, preko zamućene ivice pravougaonika
+    l, t, r, b = int(cols[0]) + m, int(rows[0]) + m, int(cols[-1]) + 1 - m, int(rows[-1]) + 1 - m
+    if r - l < 20 or b - t < 20 or (r - l) * (b - t) < 0.25 * w * h:
+        return None
+    a = np.asarray(rgb_img.convert("RGB")).astype(np.int32)[t:b, l:r]
+    o = al[t:b, l:r]
+    ring = np.concatenate([a[:3].reshape(-1, 3), a[-3:].reshape(-1, 3), a[:, :3].reshape(-1, 3), a[:, -3:].reshape(-1, 3)])
+    solid = np.concatenate([o[:3].ravel(), o[-3:].ravel(), o[:, :3].ravel(), o[:, -3:].ravel()])
+    color = np.median(ring, axis=0)
+    same = np.sqrt(((ring - color) ** 2).sum(1)) < 45
+    if solid.mean() > 0.90 and same.mean() > 0.85 and color.max() - color.min() > 100:
+        return l, t, r, b
+    return None
+
+
+def drop_panel(rgb_img):
+    """Generator ume da nacrta dizajn na obojenom pravougaoniku UNUTAR pozadine druge boje. Skidanje po boji kreće od
+    ivice slike, pa bi pravougaonik ostao ceo iza dizajna. Ovde se slika iseče na unutrašnjost pravougaonika, pa njegova
+    boja postaje pozadina. Traži se na umanjenoj slici (brzo). Slika bez pravougaonika se vraća nepromenjena."""
+    for _ in range(3):
+        k = max(1, max(rgb_img.size) // 700)
+        small = rgb_img.convert("RGB").resize((max(1, rgb_img.width // k), max(1, rgb_img.height // k)), Image.Resampling.BOX)
+        box = inner_panel(small, chroma_alpha(small)[0])
+        if not box:
+            return rgb_img
+        sx, sy = rgb_img.width / small.width, rgb_img.height / small.height
+        rgb_img = rgb_img.crop((round(box[0] * sx), round(box[1] * sy), round(box[2] * sx), round(box[3] * sy)))
+        print("    (obojen pravougaonik iza dizajna: skidam i njega)")
+    raise RuntimeError("obojen pravougaonik iza dizajna nije mogao da se skine")
+
+
 def remove_background(original_bytes, url):
     """1) skidanje po boji (glavno); 2) BiRefNet samo ako pozadina nije čista (onda se dva rezultata SPAJAJU,
     pa nijedan ne može da obriše deo dizajna koji je drugi zadržao). Na kraju se sa ivice skida odsjaj pozadine."""
     original = Image.open(BytesIO(original_bytes)).convert("RGB")
     if np is not None:
+        inner = drop_panel(original)
+        if inner is not original:                                # BiRefNet radi na celoj slici, pa se ovde ne meša
+            alpha, clean = chroma_alpha(inner)
+            if not clean:
+                raise RuntimeError("pozadina iza dizajna nije jednobojna")
+            out = inner.convert("RGBA")
+            out.putalpha(alpha)
+            return despill(out, chroma_kind(inner)), "boja (bez pravougaonika)"
         alpha, clean = chroma_alpha(original)
         if clean:
             out = original.convert("RGBA")
@@ -2057,41 +2116,46 @@ def remove_background(original_bytes, url):
     return despill(out, chroma_kind(original)), "boja+birefnet"
 
 
-def split_pieces(img, size=384):
-    """Die-cut nalepnica mora biti JEDAN oblik. Briše sitne mrlje (<0,4% površine) i vraća (slika, broj_većih_delova)."""
+def _is_ornament(n, box, total):
+    """Mali odvojen deo je UKRAS (tačkica, zvezdica, srce, nota) ako nije premali, i ako je pun oblik (ne crtica
+    ni razbacan trag). Ostalo je mrlja. n: broj piksela, box: (x0, y0, x1, y1), total: površina celog dizajna."""
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    return n >= max(12, 0.00012 * total) and max(bw, bh) <= 5 * min(bw, bh) and n >= 0.30 * bw * bh
+
+
+def split_pieces(img, bg=None, size=1000):
+    """Briše sitne mrlje, a čuva male ukrase (npr. zlatne tačkice oko meseca). Vraća (slika, broj_većih_delova).
+    Ranije se brisalo sve ispod 0,4% površine, i to grubom maskom koja je oko obrisanog dela ostavljala bled trag.
+    bg: boja skinute pozadine; mali deo slične boje je ostatak pozadine, a ne ukras."""
+    if np is None:
+        return img, 1
     alpha = img.getchannel("A")
-    small = alpha.resize((size, size), Image.Resampling.BILINEAR).point(lambda p: 255 if p > 100 else 0)
-    px = small.load()
-    w, h = small.size
-    seen = bytearray(w * h)
-    comps = []
-    for y in range(h):
-        for x in range(w):
-            if seen[y * w + x] or not px[x, y]:
-                continue
-            seen[y * w + x] = 1
-            stack, pts = [(x, y)], []
-            while stack:
-                cx, cy = stack.pop()
-                pts.append((cx, cy))
-                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny]:
-                        seen[ny * w + nx] = 1
-                        stack.append((nx, ny))
-            comps.append(pts)
-    total = sum(len(c) for c in comps) or 1
-    specks = [c for c in comps if len(c) < 0.004 * total]
-    pieces = sum(1 for c in comps if len(c) >= 0.004 * total)
-    if specks:
-        mask = Image.new("L", (w, h), 255)
-        mp = mask.load()
-        for c in specks:
-            for x, y in c:
-                mp[x, y] = 0
-        mask = mask.resize(img.size, Image.Resampling.NEAREST)
-        img = img.copy()
-        img.putalpha(Image.composite(alpha, Image.new("L", img.size, 0), mask))
-    return img, pieces
+    k = min(1.0, size / max(img.size))
+    w, h = max(1, round(img.width * k)), max(1, round(img.height * k))
+    mask = np.asarray(alpha.resize((w, h), Image.Resampling.BOX)) > 100
+    comps, labels = _components(mask)
+    if not comps:
+        return img, 0
+    colors = np.asarray(img.convert("RGB").resize((w, h), Image.Resampling.BOX)).astype(np.int32)
+    total = sum(c[4] for c in comps)
+    keep = np.zeros(len(comps) + 1, dtype=bool)
+    pieces = 0
+    for x0, y0, x1, y1, n, _, _, lab in comps:
+        if n >= 0.004 * total:
+            keep[lab] = True
+            pieces += 1
+            continue
+        px = colors[y0:y1, x0:x1][labels[y0:y1, x0:x1] == lab]
+        near_bg = bg is not None and np.sqrt(((np.median(px, axis=0) - np.asarray(bg)) ** 2).sum()) < 110
+        keep[lab] = not near_bg and _is_ornament(n, (x0, y0, x1, y1), total)
+    # Ostaje samo ono što je uz sačuvane delove (sa malo prostora za meku ivicu), pa od mrlja ne ostaje ni trag
+    near = Image.fromarray((keep[labels] * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5))
+    near = near.resize(img.size, Image.Resampling.NEAREST)
+    drop = Image.fromarray(((labels > 0) & ~keep[labels]).astype(np.uint8) * 255, "L").resize(img.size, Image.Resampling.NEAREST)
+    out = img.copy()
+    zero = Image.new("L", img.size, 0)
+    out.putalpha(Image.composite(zero, Image.composite(alpha, zero, near), drop))
+    return out, pieces
 
 
 # LUT: alpha < 100 -> 0, > 155 -> 255, između glatki prelaz (antialiasing umesto tvrdog praga)
@@ -2116,14 +2180,33 @@ def add_sticker_border(img, frac=0.022):
     return Image.alpha_composite(white, canvas)
 
 
+def bleed_edge(rgb, full, fallback):
+    """Boju punih piksela (full = 255) širi nekoliko piksela napolje, ispod poluprovidne ivice."""
+    if np is None:
+        return Image.composite(rgb, Image.new("RGB", rgb.size, fallback), full)
+    black = Image.new("RGB", rgb.size, (0, 0, 0))
+    src, cover = Image.composite(rgb, black, full), full
+    out = Image.composite(rgb, Image.new("RGB", rgb.size, fallback), full)
+    todo = full.point(lambda p: 255 - p)
+    for radius in (8, 3, 1):                                     # od daljeg ka bližem: najbliža boja ima prednost
+        c = np.asarray(cover.filter(ImageFilter.BoxBlur(radius))).astype(np.float32)
+        v = np.asarray(src.filter(ImageFilter.BoxBlur(radius))).astype(np.float32)
+        ok = (c >= 12) & (np.asarray(todo) > 0)
+        o = np.asarray(out).copy()
+        o[ok] = np.clip(v[ok] * 255.0 / c[ok][:, None], 0, 255).astype(np.uint8)
+        out = Image.fromarray(o, "RGB")
+    return out
+
+
 def to_canvas(img, size, edge_rgb=(0, 0, 0)):
     """Transparentna RGBA slika -> centrirano na platno size x size, glatke ivice, bez obojenog oboda od pozadine.
-    edge_rgb: boja poluprovidnih ivičnih piksela (crna kao ranije; bela kad postoji beli obrub nalepnice)."""
+    Poluprovidni ivični pikseli dobijaju boju susednog punog dela (belo uz bela slova, tamno uz konturu). Ranije su
+    svi bili crni, pa je oko belog obruba slova ostajala tanka tamna linija. edge_rgb: samo gde u blizini nema boje."""
     img = img.convert("RGBA")
     r, g, b, a = img.split()
     a = a.filter(ImageFilter.MinFilter(3))                       # 1px erozija: skida ostatak pozadine
-    black = Image.new("RGB", img.size, edge_rgb)
-    rgb = Image.composite(Image.merge("RGB", (r, g, b)), black, a.point(lambda p: 255 if p >= 250 else 0))
+    full = a.point(lambda p: 255 if p >= 250 else 0)
+    rgb = bleed_edge(Image.merge("RGB", (r, g, b)), full, edge_rgb)
     bbox = a.point(lambda p: 255 if p > 40 else 0).getbbox()
     if bbox:
         rgb, a = rgb.crop(bbox), a.crop(bbox)
@@ -2149,7 +2232,8 @@ def make_design_image(design, out_path):
         try:
             url, original = fal_text_to_image(design)
             transparent, method = remove_background(original, url)
-            transparent, pieces = split_pieces(transparent)
+            transparent, pieces = split_pieces(
+                transparent, None if np is None else border_color(drop_panel(Image.open(BytesIO(original)))))
             ok, note = (True, "")
             if VERIFY_IMAGE_TEXT:
                 preview = Image.new("RGB", transparent.size, (175, 175, 175))      # svetlosiva: vide se i tamne senke
@@ -2171,7 +2255,7 @@ def make_design_image(design, out_path):
             if size_mb > 45:
                 print(f"    ⚠ Fajl je {size_mb:.0f} MB; Telegram limit je 50 MB.")
             print(f"    ✓ gotovo za {time.time() - t_start:.0f} s (pokušaj {attempt}, pozadina: {method})")
-            return {"needs_review": not ok, "review_note": note}
+            return {"needs_review": bool(note), "review_note": note}
         except Exception as e:
             print(f"    ✗ Slika, pokušaj {attempt}/{IMAGE_ATTEMPTS}: {redact(e)[:200]}")
             if "ne šaljem je" in str(e):
@@ -2234,7 +2318,7 @@ def build_sheet_prompt(designs, bird):
     style = ("Style: cute, chubby, very expressive characters, dark outlines, rich detail, soft cel shading, clean "
              "illustration look. Each illustration forms one compact shape with its text close to it. The only white "
              "outline in the image is the stroke on the letters: no white border or sticker outline around the "
-             "illustrations, no frame, no ground, no shadow under the characters, no background scenery.")
+             "illustrations, no colored panel, card or rectangle behind them, no frame, no ground, no shadow under the characters, no background scenery.")
     prompt = "\n\n".join([layout, bird_line, "\n".join(parts), text_rule, style])
     return prompt, (cols, rows, w, h)
 
@@ -2355,7 +2439,7 @@ def split_sheet(sheet, cols, rows, count):
     # blago "podebljanje" spaja slova u reči i tekst sa crtežom (razmak između dizajna je mnogo veći)
     mask = np.asarray(small.filter(ImageFilter.MaxFilter(7))) > 0
     comps, labels = _components(mask)
-    min_px = 0.0006 * mask.size                                  # sitne mrlje se ne računaju
+    min_px = 0.0002 * mask.size                                  # sitne mrlje se ne računaju (tačkice i zvezdice da)
     cell_w, cell_h = mask.shape[1] / cols, mask.shape[0] / rows
     owner = {}
     boxes = {k: None for k in range(count)}
@@ -2440,13 +2524,13 @@ def upscale_image(img):
 
 def cut_out(rgb_img):
     """Skidanje jednobojne pozadine (senke u boji pozadine, džepovi unutar slova) + uklanjanje odsjaja + sitne mrlje."""
+    rgb_img = drop_panel(rgb_img)
     alpha, _ = chroma_alpha(rgb_img)
     out = rgb_img.convert("RGBA")
     out.putalpha(alpha)
     band = max(4, round(max(rgb_img.size) / 500))
     out = despill(out, chroma_kind(rgb_img), band=band)
-    out, pieces = split_pieces(out)
-    return out, pieces
+    return split_pieces(out, border_color(rgb_img))
 
 
 def check_cutout(cut, design):
@@ -2460,6 +2544,18 @@ def check_cutout(cut, design):
     return check_design_text(buf.getvalue(), design["text"], design["animal"])
 
 
+def same_shape(a, b, size=256):
+    """Da li dva izreza imaju isti oblik (najviše 3% razlike)? Provera teksta i ptice je rađena samo na manjem izrezu."""
+    def shape(im):
+        al = im.getchannel("A")
+        box = al.point(lambda p: 255 if p > 100 else 0).getbbox()
+        return None if not box else np.asarray(al.crop(box).resize((size, size), Image.Resampling.BOX)) > 127
+    x, y = shape(a), shape(b)
+    if x is None or y is None:
+        return False
+    return float((x != y).mean()) <= 0.03
+
+
 def finish_design(crop, design, out_path):
     """Isečak sa slike -> provera -> AI uvećanje -> skidanje pozadine -> platno TARGET_SIZE. Vraća (ok, napomena)."""
     cut, _ = cut_out(crop)
@@ -2468,7 +2564,14 @@ def finish_design(crop, design, out_path):
         return False, note
     big = upscale_image(crop)                       # tek posle provere: loš dizajn se ne plaća
     if big is not None:
-        cut, _ = cut_out(big)
+        try:
+            big_cut, _ = cut_out(big)
+            if same_shape(cut, big_cut):
+                cut = big_cut
+            else:
+                print("    (uvećana slika je isečena drugačije od proverene; koristim proverenu)")
+        except RuntimeError as e:
+            print(f"    (uvećana slika nije isečena: {redact(e)[:100]}; koristim proverenu)")
     if STICKER_BORDER:
         cut = add_sticker_border(cut)
     canvas = to_canvas(cut, TARGET_SIZE, edge_rgb=(255, 255, 255) if STICKER_BORDER else (0, 0, 0))
