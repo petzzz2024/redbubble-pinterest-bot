@@ -1,3 +1,4 @@
+african grey parrot
 american kestrel
 anna's hummingbird
 baltimore oriole
@@ -9,10 +10,12 @@ budgerigar
 burrowing owl
 canada goose
 carolina wren
+chipping sparrow
 cockatiel
 collared dove
 common kestrel
 common loon
+common raven
 common starling
 crested tit
 dunnock
@@ -39,6 +42,8 @@ herring gull
 house finch
 house sparrow
 indigo bunting
+jackdaw
+keel-billed toucan
 killdeer
 laughing kookaburra
 little owl
@@ -64,6 +69,7 @@ snowy owl
 song sparrow
 song thrush
 steller's jay
+sulphur-crested cockatoo
 superb fairywren
 treecreeper
 white stork
