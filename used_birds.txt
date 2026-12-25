@@ -5,6 +5,7 @@ baltimore oriole
 barred owl
 belted kingfisher
 black-capped chickadee
+blue jay
 bohemian waxwing
 brown kiwi
 budgerigar
@@ -20,6 +21,7 @@ common loon
 common raven
 common starling
 crested tit
+crow
 dark-eyed junco
 dunnock
 eastern screech owl
@@ -38,9 +40,11 @@ galah
 gentoo penguin
 goldcrest
 gray catbird
+great blue heron
 great egret
 great tit
 green woodpecker
+grey heron
 grey wagtail
 herring gull
 house finch
@@ -60,12 +64,14 @@ osprey
 ostrich
 oystercatcher
 peacock
+pileated woodpecker
 red kite
 red-bellied woodpecker
 red-breasted nuthatch
 red-tailed hawk
 rock pigeon
 rose-breasted grosbeak
+ruby-throated hummingbird
 sandhill crane
 scarlet macaw
 scarlet tanager
