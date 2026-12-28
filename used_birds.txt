@@ -1,6 +1,7 @@
 african grey parrot
 american kestrel
 anna's hummingbird
+bald eagle
 baltimore oriole
 barred owl
 belted kingfisher
@@ -13,6 +14,7 @@ bullfinch
 burrowing owl
 canada goose
 carolina wren
+cedar waxwing
 chipping sparrow
 cockatiel
 collared dove
@@ -28,6 +30,7 @@ eastern screech owl
 emperor penguin
 eurasian eagle-owl
 eurasian hoopoe
+eurasian jay
 eurasian nuthatch
 eurasian siskin
 european bee-eater
@@ -42,6 +45,7 @@ goldcrest
 gray catbird
 great blue heron
 great egret
+great horned owl
 great tit
 green woodpecker
 grey heron
@@ -56,6 +60,7 @@ killdeer
 laughing kookaburra
 little owl
 mallard
+mourning dove
 mute swan
 northern cardinal
 northern flicker
@@ -83,6 +88,7 @@ song thrush
 steller's jay
 sulphur-crested cockatoo
 superb fairywren
+tawny owl
 treecreeper
 white stork
 white-breasted nuthatch
