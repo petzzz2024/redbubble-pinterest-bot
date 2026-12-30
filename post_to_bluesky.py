@@ -3,7 +3,8 @@ import random
 import re
 import requests
 from bs4 import BeautifulSoup
-from atproto import Client, client_utils
+from atproto import Client, client_utils, models
+from blog_share import next_post_to_share
 
 BSKY_HANDLE = os.environ.get("BSKY_HANDLE")
 BSKY_PASSWORD = os.environ.get("BSKY_APP_PASSWORD")
@@ -88,9 +89,47 @@ def fetch_random_redbubble_design():
 
     return None
 
+def share_new_blog_post(client):
+    """Ako postoji nov blog post koji još nije podeljen, objavljuje ga kao karticu sa linkom. Vraća True ako je objavio."""
+    try:
+        feed = client.get_author_feed(actor=BSKY_HANDLE, limit=100)
+        post = next_post_to_share(feed.model_dump_json())
+    except Exception as e:
+        print(f"Provera blog postova nije uspela ({e}), objavljujem dizajn.")
+        return False
+    if not post:
+        return False
+
+    thumb = None
+    if post["image"]:
+        with open(post["image"], "rb") as f:
+            data = f.read()
+        if len(data) < 950_000:              # Bluesky prima sliku kartice do ~1 MB
+            thumb = client.upload_blob(data).blob
+    tb = client_utils.TextBuilder()
+    text = f"{post['title']} 🐾"
+    if post["info"] and len(text) + len(post["info"]) < 230:
+        text += f"\n\n{post['info']}"
+    tb.text(text + "\n\n")
+    for tag in post["tags"]:
+        tb.tag(f"#{tag}", tag)
+        tb.text(" ")
+    card = models.AppBskyEmbedExternal.Main(external=models.AppBskyEmbedExternal.External(
+        uri=post["url"], title=post["title"], description=post["description"], thumb=thumb))
+    client.send_post(tb, embed=card)
+    print(f"Podeljen novi blog post: {post['url']}")
+    return True
+
+
 def post_to_bluesky():
     if not BSKY_HANDLE or not BSKY_PASSWORD:
         print("Greška: Bluesky kredencijali nisu podešeni!")
+        return
+
+    print("Povezujem se na Bluesky...")
+    client = Client()
+    client.login(BSKY_HANDLE, BSKY_PASSWORD)
+    if share_new_blog_post(client):
         return
 
     print("Tražim nasumičan dizajn sa celog Redbubble šopa...")
@@ -171,10 +210,6 @@ def post_to_bluesky():
         else:
             img_data = requests.get("https://images.unsplash.com/photo-1517423440428-a5a00ad493e8?w=800&q=80").content
 
-    print("Povezujem se na Bluesky...")
-    client = Client()
-    client.login(BSKY_HANDLE, BSKY_PASSWORD)
-    
     print("Objavljujem post...")
     client.send_image(
         text=tb,

@@ -1,9 +1,12 @@
+import html
+import json
 import os
 import random
 import re
 import requests
 from bs4 import BeautifulSoup
 import pytumblr
+from blog_share import next_post_to_share
 
 CONSUMER_KEY = os.environ.get("TUMBLR_CONSUMER_KEY")
 CONSUMER_SECRET = os.environ.get("TUMBLR_CONSUMER_SECRET")
@@ -82,9 +85,44 @@ def fetch_random_redbubble_design():
         print(f"Greška pri pretrazi Redbubble prodavnice: {e}")
     return None
 
+def share_new_blog_post(client):
+    """Ako postoji nov blog post koji još nije podeljen, objavljuje sliku i link ka njemu. Vraća True ako je objavio."""
+    try:
+        recent = client.posts(BLOG_NAME, limit=50)
+        if "posts" not in recent:
+            raise RuntimeError(str(recent)[:200])
+        post = next_post_to_share(json.dumps(recent))
+    except Exception as e:
+        print(f"Provera blog postova nije uspela ({e}), objavljujem dizajn.")
+        return False
+    if not post:
+        return False
+
+    title, info = html.escape(post["title"]), html.escape(post["info"])
+    link = f'<p><a href="{post["url"]}">Read the full story on petzzz.world</a></p>'
+    body = (f"<p>{info}</p>" if info else "") + link
+    tags = post["tags"] + ["petzzzstudio"]
+    if post["image"]:
+        response = client.create_photo(BLOG_NAME, state="published", tags=tags, data=post["image"], link=post["url"],
+                                       caption=f"<h2>{title}</h2>{body}")
+    else:
+        response = client.create_link(BLOG_NAME, state="published", tags=tags, title=post["title"], url=post["url"],
+                                      description=body)
+    if "id" not in response:
+        print(f"Blog post nije podeljen ({response}), objavljujem dizajn.")
+        return False
+    print(f"Podeljen novi blog post: {post['url']}")
+    return True
+
+
 def post_to_tumblr():
     if not all([CONSUMER_KEY, CONSUMER_SECRET, OAUTH_TOKEN, OAUTH_SECRET, BLOG_NAME]):
         print("Greška: Tumblr kredencijali nisu podešeni u GitHub Secrets!")
+        return
+
+    print("Povezujem se na Tumblr API...")
+    client = pytumblr.TumblrRestClient(CONSUMER_KEY, CONSUMER_SECRET, OAUTH_TOKEN, OAUTH_SECRET)
+    if share_new_blog_post(client):
         return
 
     design = fetch_random_redbubble_design()
@@ -112,9 +150,6 @@ def post_to_tumblr():
     <p>🛒 <strong><a href="{design['product_link']}">Shop the collection here</a></strong></p>
     """
 
-    print("Povezujem se na Tumblr API...")
-    client = pytumblr.TumblrRestClient(CONSUMER_KEY, CONSUMER_SECRET, OAUTH_TOKEN, OAUTH_SECRET)
-    
     print("Objavljujem post na Tumblr-u...")
     response = client.create_photo(
         BLOG_NAME,
