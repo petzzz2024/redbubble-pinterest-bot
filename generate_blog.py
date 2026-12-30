@@ -99,7 +99,14 @@ MIN_DAYS_BETWEEN_POSTS = env_int("MIN_DAYS_BETWEEN_POSTS", 3)
 # Dopiši slug ovde i post se pri sledećem pokretanju vraća u Google (noindex se skida).
 # ---------------------------------------------------------------------------
 PRUNE_BEFORE = datetime.date(2026, 12, 1)
-KEEP_INDEXED = set()
+# Ovih 5 starih postova Google stvarno drži u pretrazi (Search Console, 30.12.2026), zato ostaju otvoreni.
+KEEP_INDEXED = {
+    "10-cute-vampire-crab-hoodies-every-obsessed-pet-parent-needs",
+    "10-stylish-dachshund-apparel-ideas-every-owner-needs-this-year",
+    "10-cute-doberman-hoodies-every-obsessed-dog-parent-needs",
+    "17-must-have-pitbull-gifts-every-dog-mom-is-obsessed-with",
+    "17-turtley-awesome-gifts-and-apparel-every-turtle-lover-will-obsess-over",
+}
 INDEX_ROBOTS = "index, follow, max-image-preview:large"
 NOINDEX_ROBOTS = "noindex, follow"
 USE_STORE_IMAGES = os.environ.get("USE_STORE_IMAGES", "1") != "0"
@@ -561,7 +568,8 @@ def load_posts():
             except ValueError:
                 pass
         img_url = "Logo 2.png"
-        for img in re.findall(r'<img\s+src="([^"]+)"', content):
+        own = re.sub(r'<section class="related">.*?</section>', '', content, flags=re.S)   # bez slika tuđih postova
+        for img in re.findall(r'<img\s+src="([^"]+)"', own):
             if "logo" not in img.lower():
                 img_url = img.replace("../", "")
                 break
@@ -581,6 +589,8 @@ def load_posts():
             "noindex": bool(robots and "noindex" in robots.group(1).lower()),
             "words": len(re.sub(r"<[^>]+>", " ", body).split()),
         })
+    # uvek isti redosled (i za postove sa istim datumom), da se sajt ne menja bez razloga pri svakom pokretanju
+    posts.sort(key=lambda p: (p["dt_obj"], p["slug"]))
     return posts
 
 
@@ -671,6 +681,7 @@ def clean_rss(hidden_urls):
 def refresh_site(posts):
     """blog.html, početna, sitemap i RSS samo sa postovima koje Google treba da indeksira."""
     visible = [p for p in posts if not p["noindex"]]
+    link_posts(visible)
     update_blog_index(visible)
     update_home_latest(visible)
     update_sitemap(visible)
@@ -933,6 +944,9 @@ def plan_topic(client, animal, product, angle, items, existing_titles, today, re
     recent = "\n".join(f"- {html.unescape(t)}" for t in recent_titles) or "- (none yet)"
     avoid_rule = (f'\nIMPORTANT: a previous plan used the title "{avoid}", which repeats the pattern of an existing post. '
                   f"Choose a clearly different keyword, structure and wording.\n" if avoid else "")
+    meta_rule = ("Give the actual answer or the most interesting concrete fact; do NOT mention stickers, t-shirts, hoodies, "
+                 "designs or the shop." if angle["id"] in INFO_ANGLES
+                 else "Add a concrete benefit and a soft call to action.")
     prompt = f"""
 You are a senior e-commerce SEO strategist for {BRAND}, an independent studio selling original, funny and relatable
 animal designs (ADHD, introvert, tired, chaos and coffee humor) as {p['label']} and other products on Redbubble.
@@ -974,7 +988,7 @@ RULES
 - title: max 60 characters (hard limit 66), primary keyword (or close variant) near the start, one concrete hook.
   Year {today.year} only for seasonal posts. No clickbait, no ALL CAPS, no quotes, no trailing period. Do not start with a
   number followed by "cute", "cutest" or "best".
-- meta_description: 140-155 characters, includes the primary keyword once, a concrete benefit and a soft call to action.
+- meta_description: 140-155 characters, includes the primary keyword once. {meta_rule}
 - search_intent: "commercial", "informational" or "transactional".
 
 Return ONLY a JSON object with the keys: featured_idiom, featured_question, image_phrase, image_scene, title,
@@ -1057,8 +1071,32 @@ def build_article_prompt(animal, product, angle, plan, designs, notes, today):
                 else f"people who love {animal}s, meme lovers and gift shoppers")
     notes_block = notes.strip() or "(no research notes available: stay general, do not invent specific facts or dates)"
     n = len(designs)
+    if informational:
+        structure = f"""2. The first <h2> section answers the title directly in 40-60 words. Its heading is the question or topic itself in
+   natural words, never "The Direct Answer".
+3. 4-6 <h2> sections. Choose the structure this specific topic needs, not a standard template: the headings must be specific
+   to this {animal} or phrase and would make no sense in an article about another animal. Do not use headings that start
+   with "Embracing", "Channeling", "Decoding", "Understanding" or "The Ultimate". Use <h3>, lists or one small <table> only
+   where they help the reader.
+4. The reader came for the answer, not to shop. At least 90% of the text is real information from the research notes:
+   concrete names, places, dates, numbers and mechanisms. Say plainly what is known, what is disputed and what is a myth.
+   Do not repeat the same fact in different words.
+5. The shop products get ONE short paragraph near the end (max 80 words in total), without its own heading. No sticker
+   application, washing, sizing or styling advice."""
+        length_rule = "1,000-1,400 words, only as long as the facts allow."
+    else:
+        structure = f"""2. The first <h2> section opens with a direct 40-60 word answer to what the title promises (featured-snippet style).
+3. 5-7 <h2> sections with descriptive headings that contain natural search phrases (never "Introduction"/"Conclusion").
+   Use <h3> for individual items, <ul>/<ol> for lists, at most one small <table> if it truly helps.
+4. Keep one narrative thread through the article (the opening scene comes back at the end). Mix short and long sentences,
+   use concrete details and light humour. For each shop product you feature, explain the joke (from its title), the real
+   {animal} trait behind it and who will feel seen by it; do not describe artwork details you cannot know.
+5. Give real, practical {p['label']} advice where it fits (for stickers: placement, applying without bubbles, keeping them
+   looking good; for t-shirts and hoodies: fit, sizing, print care, styling, gifting the right size). Speak in general terms
+   about materials and finishes; do not claim specific specs, prices, discounts or shipping times."""
+        length_rule = "1,100-1,600 words."
     marker_rule = (f"- After the paragraph where you discuss a shop product, put the exact marker <!--DESIGN:k--> on its own "
-                   f"line (k = the product's number, 1-{n}). Use each marker once; markers for at least {min(n, 3)} products. "
+                   f"line (k = the product's number, 1-{n}). Use each marker once; markers for at least {min(n, 1 if informational else 3)} product(s). "
                    f"The marker is replaced by a picture of that product with a shop button, so do not describe buttons or links."
                    if n else "- There are no specific products to show; do not use any markers and do not name specific designs.")
     return f"""
@@ -1084,22 +1122,14 @@ RESEARCH NOTES FROM GOOGLE SEARCH (the only source for facts, dates and origins;
 STORY AND STRUCTURE (HTML body only)
 1. Hook: open with a short, vivid scene (2-3 sentences, second person, present tense) that the reader instantly
    recognises; connect it to the {animal}. Use the primary keyword naturally within the first 100 words.
-2. The first <h2> section opens with a direct 40-60 word answer to what the title promises (featured-snippet style).
-3. 5-7 <h2> sections with descriptive headings that contain natural search phrases (never "Introduction"/"Conclusion").
-   Use <h3> for individual items, <ul>/<ol> for lists, at most one small <table> if it truly helps.
-4. Keep one narrative thread through the article (the opening scene comes back at the end). Mix short and long sentences,
-   use concrete details and light humour. For each shop product you feature, explain the joke (from its title), the real
-   {animal} trait behind it and who will feel seen by it; do not describe artwork details you cannot know.
-5. Give real, practical {p['label']} advice where it fits (for stickers: placement, applying without bubbles, keeping them
-   looking good; for t-shirts and hoodies: fit, sizing, print care, styling, gifting the right size). Speak in general terms
-   about materials and finishes; do not claim specific specs, prices, discounts or shipping times.
+{structure}
 6. A short wrap-up paragraph, then the exact comment <!--CTA--> on its own line, then
    <h2>Frequently Asked Questions</h2> with 4-5 <h3> questions people really search about this topic, each answered in a
    40-70 word <p> whose first sentence answers directly.
 {marker_rule}
 
 RULES
-- LENGTH: 1,100-1,600 words. Under 900 words is not acceptable.
+- LENGTH: {length_rule} Under 900 words is not acceptable.
 - Accurate and honest: no invented statistics, studies, quotes, reviews, customer stories, awards or experts.
   No veterinary, medical or mental-health advice (ADHD/anxiety appear only as light, kind humour, never mocking).
 - Mention {BRAND} or Redbubble at most 2 times. Do not name competitors or other brands.
@@ -1536,19 +1566,80 @@ def build_jsonld(title, description, url, images, date_iso, keywords, animal):
     return json.dumps({"@context": "https://schema.org", "@graph": [article, crumbs]}, ensure_ascii=False).replace("</", "<\\/")
 
 
-def get_related_posts_html(current_slug, animal, posts, max_posts=3):
-    others = [p for p in posts if p["slug"] != current_slug]
-    if not others:
+RELATED_COUNT = 5
+
+
+def pick_related(post, posts):
+    """Do 2 posta o istoj životinji + prethodni postovi po datumu (najstariji se nastavljaju na najnovije).
+    Tako svaki post dobija linkove sa drugih postova, a izbor se ne menja nasumično."""
+    order = sorted(posts, key=lambda p: (p["dt_obj"], p["slug"]))
+    idx = next((i for i, p in enumerate(order) if p["slug"] == post["slug"]), len(order))
+    older = [order[(idx - k) % len(order)] for k in range(1, len(order) + 1)] if order else []
+    older = [p for p in older if p["slug"] != post["slug"]]
+    same = [p for p in older if post["animals"] and post["animals"][0] in p["animals"]][:2]
+    return (same + [p for p in older if p not in same])[:RELATED_COUNT]
+
+
+def related_html(selected):
+    if not selected:
         return ""
-    same = [p for p in others if animal in p["animals"]]
-    rest = [p for p in others if animal not in p["animals"]]
-    random.shuffle(same)
-    random.shuffle(rest)
-    selected = (same[:2] + rest + same[2:])[:max_posts]
     cards = "".join(
         f'<a class="related-card" href="{p["clean_url"]}"><img src="{esc(site_img(p["img_url"]))}" alt="" loading="lazy" '
         f'width="80" height="80" onerror="this.style.display=\'none\'"><span>{p["title"]}</span></a>' for p in selected)
     return f'<section class="related"><h3>You Might Also Like 🐾</h3><div class="related-grid">{cards}</div></section>'
+
+
+OLD_RELATED_RE = re.compile(r'<div style="[^"]*">\s*<h3[^>]*>You Might Also Like[^<]*</h3>')
+
+
+def replace_related(content, block):
+    """Menja postojeći spisak povezanih postova (novi ili stari izgled) ili ga dodaje na kraj članka."""
+    if '<section class="related">' in content:
+        return re.sub(r'<section class="related">.*?</section>', lambda m: block, content, count=1, flags=re.S)
+    m = OLD_RELATED_RE.search(content)
+    if m:
+        depth = 0
+        for t in re.finditer(r'<(/?)div\b[^>]*>', content[m.start():]):
+            depth += -1 if t.group(1) else 1
+            if depth == 0:
+                return content[:m.start()] + block + content[m.start() + t.end():]
+        return content
+    for mark in ("</article>", "</main>", "<footer"):
+        i = content.rfind(mark)
+        if i != -1:
+            if mark == "<footer":            # najstariji postovi: članak je u <div> koji se zatvara pre footera
+                j = content.rfind("</div>", 0, i)
+                i = j if j != -1 else i
+            return content[:i] + block + "\n    " + content[i:]
+    return content
+
+
+def less_shop_links(content):
+    """Informativni postovi (pitanja, idiomi, činjenice): bez reda prodajnih dugmića pod naslovom i bez 'Also: ...'.
+    Dugme za shop, slike proizvoda i link u zaglavlju ostaju."""
+    content = re.sub(r'[ \t]*<div class="chips">.*?</div>\n?', '', content, count=1, flags=re.S)
+    return re.sub(r'<p class="cta-more">.*?</p>', '', content, flags=re.S)
+
+
+def link_posts(visible):
+    """Povezuje sve postove koje Google treba da indeksira. Piše fajl samo ako se nešto promenilo."""
+    changed = 0
+    for p in visible:
+        path = f"blog/{p['slug']}.html"
+        with open(path, encoding="utf-8") as f:
+            old = f.read()
+        new = replace_related(old, related_html(pick_related(p, visible)))
+        if p.get("angle") in INFO_ANGLES:
+            new = less_shop_links(new)
+        if ".related-card" not in new:
+            css = "\n".join(line for line in POST_CSS.splitlines() if ".related" in line)
+            new = new.replace("</head>", f"<style>\n{css}\n</style>\n</head>", 1)
+        if new != old:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+            changed += 1
+    if changed:
+        print(f"Međusobni linkovi osveženi u {changed} postova.")
 
 
 # ---------------------------------------------------------------------------
@@ -1995,14 +2086,17 @@ def generate_post():
     while os.path.exists(f"blog/{slug}.html"):
         slug, n = f"{base_slug}-{n}", n + 1
 
+    if angle["id"] in INFO_ANGLES:
+        store_items = store_items[:2]        # informativan članak: najviše 2 proizvoda, ostalo je odgovor na pitanje
+
     # tekst PRE slika: ako Gemini zakaže, ne trošimo Fal i ne ostavljamo slike bez posta
     article = generate_article(client, animal, product, angle, plan, store_items, notes, today)
     hero_path, hero_alt, cards, abs_images, from_shop = build_images(animal, product, slug, plan, store_items, today)
     article = place_design_cards(article, cards)
-    article = auto_link_keywords(article, animal)
+    article = auto_link_keywords(article, animal, max_links=1 if angle["id"] in INFO_ANGLES else 4)
     article = insert_cta(article, animal, product)
     article = add_toc(article)
-    related = get_related_posts_html(slug, animal, [p for p in posts if not p["noindex"]])
+    related = related_html(pick_related({"slug": slug, "animals": [animal]}, [p for p in posts if not p["noindex"]]))
 
     p = PRODUCTS[product]
     topic = plan["title"]
