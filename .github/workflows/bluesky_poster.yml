@@ -1,9 +1,7 @@
 name: Auto Post to Bluesky 3x Daily
 
 on:
-  schedule:
-    # Pokreće se 3 puta dnevno (svakih 8 sati: u 08:00, 14:00 i 20:00 UTC)
-    - cron: '0 8,14,20 * * *'
+  # Pokreće ga cron-job.org 3 puta dnevno (raspored na GitHub-u je ugašen da ne objavljuje duplo)
   workflow_dispatch:
 
 jobs:
