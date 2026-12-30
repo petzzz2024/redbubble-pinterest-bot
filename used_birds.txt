@@ -1,13 +1,16 @@
 african grey parrot
 american kestrel
+american robin
 anna's hummingbird
 atlantic puffin
 bald eagle
 baltimore oriole
+barn owl
 barred owl
 belted kingfisher
 black-capped chickadee
 blue jay
+blue tit
 bohemian waxwing
 brown kiwi
 budgerigar
@@ -21,6 +24,7 @@ chipping sparrow
 cockatiel
 collared dove
 common kestrel
+common kingfisher
 common loon
 common raven
 common starling
@@ -64,12 +68,14 @@ killdeer
 laughing kookaburra
 little owl
 long-tailed tit
+magpie
 mallard
 mourning dove
 mute swan
 northern cardinal
 northern flicker
 northern lapwing
+northern mockingbird
 osprey
 ostrich
 oystercatcher
