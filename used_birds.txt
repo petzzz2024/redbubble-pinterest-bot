@@ -1,4 +1,5 @@
 african grey parrot
+american goldfinch
 american kestrel
 american robin
 anna's hummingbird
@@ -21,8 +22,10 @@ carolina wren
 cedar waxwing
 chaffinch
 chipping sparrow
+coal tit
 cockatiel
 collared dove
+common blackbird
 common kestrel
 common kingfisher
 common loon
@@ -31,6 +34,7 @@ common starling
 crested tit
 crow
 dark-eyed junco
+downy woodpecker
 dunnock
 eastern bluebird
 eastern screech owl
@@ -46,6 +50,7 @@ european greenfinch
 european robin
 evening grosbeak
 firecrest
+flamingo
 galah
 gentoo penguin
 goldcrest
@@ -80,6 +85,7 @@ osprey
 ostrich
 oystercatcher
 peacock
+pied wagtail
 pileated woodpecker
 red kite
 red-bellied woodpecker
